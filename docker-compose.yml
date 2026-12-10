@@ -1,0 +1,45 @@
+# Optional settings, via environment variables or a .env file next to this one:
+#   VERIFY_HOME_PUBLIC_URL  address people open in their browser (default http://localhost:3000)
+#   VERIFY_HOME_BIND        host address to listen on (default 127.0.0.1, this machine only)
+#   VERIFY_HOME_PORT        host port (default 3000)
+#   VERIFY_HOME_IMAGE       image to run (default: built from this directory)
+services:
+  verify-home:
+    build: .
+    image: ${VERIFY_HOME_IMAGE:-verify-home:local}
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${VERIFY_HOME_BIND:-127.0.0.1}:${VERIFY_HOME_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgresql://verify_home:verify_home@db:5432/verify_home?schema=public
+      VERIFY_HOME_PUBLIC_WEB_BASE_URL: ${VERIFY_HOME_PUBLIC_URL:-http://localhost:3000}
+      VERIFY_HOME_PUBLIC_API_BASE_URL: ${VERIFY_HOME_PUBLIC_URL:-http://localhost:3000}
+      VERIFY_HOME_CORS_ORIGIN: ${VERIFY_HOME_PUBLIC_URL:-http://localhost:3000}
+      VERIFY_HOME_BOOTSTRAP_TOKEN: ${VERIFY_HOME_BOOTSTRAP_TOKEN:-}
+      VERIFY_HOME_TRUST_USER_HEADER: ${VERIFY_HOME_TRUST_USER_HEADER:-0}
+    volumes:
+      - storage:/data
+
+  # Only reachable from the verify-home container: no port is published.
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: verify_home
+      POSTGRES_PASSWORD: verify_home
+      POSTGRES_DB: verify_home
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U verify_home -d verify_home -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  storage:
+  database:

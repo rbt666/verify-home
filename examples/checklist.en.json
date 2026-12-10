@@ -1,0 +1,27 @@
+{
+  "slug": "checkout-retry-en",
+  "title": "Checkout retry: before release",
+  "requirementKey": "PAY-142",
+  "lede": "Tests already cover the number of retries and the back-off. These items need the real gateway or a human eye.",
+  "groups": [
+    {
+      "key": "money",
+      "title": "Money and data",
+      "risk": "crit",
+      "layout": "card",
+      "items": [
+        {
+          "key": "double-click",
+          "title": "Double-clicking Pay charges once",
+          "path": "/checkout",
+          "needsScreenshot": true,
+          "fields": [
+            { "label": "Action", "text": "Order with the test merchant and double-click Pay on the confirmation page." },
+            { "label": "Expected", "text": "One charge, and one new order number in the order list.", "tone": "expect" },
+            { "label": "If it fails", "text": "Order number, time and a screenshot of the result page.", "tone": "fail" }
+          ]
+        }
+      ]
+    }
+  ]
+}

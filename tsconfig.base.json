@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "baseUrl": ".",
+    "paths": {
+      "@verify-home/database": ["packages/database/src/index.ts"],
+      "@verify-home/database/testing": ["packages/database/src/testing/index.ts"],
+      "@verify-home/shared": ["packages/shared/src/index.ts"],
+      "@verify-home/storage": ["packages/storage/src/index.ts"]
+    }
+  }
+}

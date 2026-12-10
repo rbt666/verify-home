@@ -1,0 +1,31 @@
+{
+  "name": "@verify-home/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/app/server.ts",
+    "start": "node dist/apps/api/src/app/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests --no-file-parallelism",
+    "test:unit": "vitest run --passWithNoTests /unit/",
+    "test:module": "vitest run --passWithNoTests .module.spec.ts",
+    "test:integration": "vitest run --passWithNoTests --no-file-parallelism .integration.spec.ts"
+  },
+  "dependencies": {
+    "@verify-home/database": "workspace:*",
+    "@verify-home/shared": "workspace:*",
+    "@verify-home/storage": "workspace:*",
+    "busboy": "^1.6.0",
+    "mime-types": "^3.0.2",
+    "sharp": "^0.33.5",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@types/busboy": "^1.5.4",
+    "@types/mime-types": "^3.0.1",
+    "@types/yauzl": "^3.4.0",
+    "tsx": "^4.19.2"
+  }
+}

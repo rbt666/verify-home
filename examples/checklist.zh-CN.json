@@ -1,0 +1,46 @@
+{
+  "slug": "checkout-retry",
+  "title": "支付重试：发布前验收",
+  "requirementKey": "PAY-142",
+  "lede": "自动化测试已经覆盖重试次数和退避时间。下面几项依赖真实网关和肉眼判断，需要你确认。",
+  "groups": [
+    {
+      "key": "money",
+      "title": "资金与数据",
+      "risk": "crit",
+      "whenLabel": "发布前",
+      "layout": "card",
+      "items": [
+        {
+          "key": "double-click",
+          "title": "连点两次“支付”只扣一次款",
+          "path": "/checkout",
+          "needsScreenshot": true,
+          "fields": [
+            { "label": "动作", "text": "用测试商户下单，在确认页快速连点两次“支付”。" },
+            { "label": "期望", "text": "只扣款一次，订单列表里只多出一个订单号。", "tone": "expect" },
+            { "label": "失败给我", "text": "订单号、操作时间和结果页截图。", "tone": "fail" }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "mobile",
+      "title": "手机体验",
+      "risk": "warn",
+      "layout": "card",
+      "items": [
+        {
+          "key": "keyboard",
+          "title": "键盘弹出时仍能看到“支付”按钮",
+          "path": "/checkout",
+          "fields": [
+            { "label": "动作", "text": "用手机打开确认页，点一下优惠码输入框。" },
+            { "label": "期望", "text": "“支付”按钮没有被键盘挡住。", "tone": "expect" },
+            { "label": "失败给我", "text": "手机型号、浏览器和截图。", "tone": "fail" }
+          ]
+        }
+      ]
+    }
+  ]
+}
