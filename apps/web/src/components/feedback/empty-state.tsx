@@ -1,11 +1,15 @@
+"use client";
+
 import { FeedbackState } from "./feedback-state";
+import { useT } from "../../lib/i18n";
 
 export function EmptyState({
-  title = "暂无数据",
-  message = "当前筛选条件下没有可展示内容。"
+  title,
+  message
 }: {
   readonly title?: string;
   readonly message?: string;
 }) {
-  return <FeedbackState title={title} message={message} />;
+  const t = useT();
+  return <FeedbackState title={title ?? t("暂无数据", "Nothing here yet")} message={message ?? t("当前筛选条件下没有可展示内容。", "Nothing matches the current filters.")} />;
 }

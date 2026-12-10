@@ -34,7 +34,7 @@ const optionalNonEmptyString = (maxLength: number) => nonEmptyString(maxLength).
 /** slug 会进 URL，限制为小写字母数字与连字符。 */
 export const checklistSlugSchema = nonEmptyString(CHECKLIST_LIMITS.slugMaxLength).regex(
   /^[a-z0-9][a-z0-9-]*$/u,
-  "slug 只能包含小写字母、数字和连字符"
+  "slug may only contain lowercase letters, digits and hyphens"
 );
 
 export const checklistFieldSchema = z

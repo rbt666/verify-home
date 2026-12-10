@@ -13,12 +13,14 @@ import { ShareExpiredState } from "./share-expired-state";
 import { ShareInvalidState } from "./share-invalid-state";
 import { useSharedPreview } from "../hooks/use-shared-preview";
 import type { SharedPreview } from "../types";
+import { useT } from "../../../lib/i18n";
 
 export function SharedPreviewPage({ shareToken }: { readonly shareToken: string }) {
+  const t = useT();
   const state = useSharedPreview(shareToken);
 
   if (state.status === "idle" || state.status === "loading") {
-    return <LoadingState message="正在加载分享预览" />;
+    return <LoadingState message={t("正在加载分享预览", "Loading shared run")} />;
   }
 
   if (state.status === "error") {

@@ -22,6 +22,16 @@ test("first run: set up, install the skill, push a checklist, review it, read th
     await page.goto(`${origin}/`);
     await expect(page).toHaveURL(`${origin}/setup`);
     await page.goto(setupUrl!);
+
+    // The browser asks for Chinese; switching keeps what was typed and survives a reload.
+    await page.getByLabel("管理员邮箱").fill("kept@example.com");
+    await page.getByRole("button", { name: "English" }).click();
+    await expect(page.getByRole("heading", { name: "First-time setup" })).toBeVisible();
+    await expect(page.getByLabel("Admin email")).toHaveValue("kept@example.com");
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "First-time setup" })).toBeVisible();
+    await page.getByRole("button", { name: "中文" }).click();
+
     await page.getByLabel("管理员邮箱").fill("owner@example.com");
     await page.getByLabel(/^密码/).fill("correct-horse");
     await page.getByLabel("项目名称").fill("商城");
@@ -96,7 +106,7 @@ test("first run: set up, install the skill, push a checklist, review it, read th
     await page.goto(`${origin}/agent-access`);
     const shop = page.getByRole("region", { name: "商城" });
     page.once("dialog", (dialog) => void dialog.accept());
-    await shop.getByRole("button", { name: "作废 首次接入" }).click();
+    await shop.getByRole("button", { name: "作废 default" }).click();
     await expect(shop.getByText("还没有可用的 token。")).toBeVisible();
     expect(() => cli("--project", "shop", "check")).toThrow(/HTTP 401/);
     await shop.getByLabel("商城 新 token 名称").fill("笔记本");

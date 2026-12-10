@@ -25,6 +25,8 @@ import type {
 } from "../types";
 import { ChecklistItemCard } from "./checklist-item-card";
 import styles from "./checklist.module.css";
+import { useT } from "../../../lib/i18n";
+import { currentLocale, translate } from "../../../lib/locale";
 
 export function ChecklistPage({
   projectSlug,
@@ -35,6 +37,7 @@ export function ChecklistPage({
   readonly slug: string;
   readonly client?: ApiClient;
 }) {
+  const t = useT();
   const { client, state, reload, updateData } = useChecklist(
     projectSlug,
     slug,
@@ -42,10 +45,10 @@ export function ChecklistPage({
   );
 
   if (state.status === "loading") {
-    return <LoadingState message="正在加载验收单" />;
+    return <LoadingState message={t("正在加载验收单", "Loading checklist")} />;
   }
   if (state.status === "error") {
-    return <ErrorState title="验收单加载失败" error={state.error} />;
+    return <ErrorState title={t("验收单加载失败", "Could not load the checklist")} error={state.error} />;
   }
 
   return (
@@ -72,10 +75,11 @@ function LoadedChecklistPage({
   readonly reload: () => Promise<ChecklistDetail>;
   readonly updateData: (updater: (current: ChecklistDetail) => ChecklistDetail) => void;
 }) {
+  const t = useT();
   const [handoffState, setHandoffState] = useState<"idle" | "submitting" | "ready" | "error">(
     detail.submittedAt ? "ready" : "idle"
   );
-  const [copyLabel, setCopyLabel] = useState("复制结果");
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const items = useMemo(
     () => detail.groups.flatMap((group) => group.items),
     [detail.groups]
@@ -136,34 +140,34 @@ function LoadedChecklistPage({
   async function copyResults(): Promise<void> {
     try {
       await navigator.clipboard.writeText(toMarkdown(detail));
-      setCopyLabel("已复制");
-      setTimeout(() => setCopyLabel("复制结果"), 1500);
+      setCopyState("copied");
+      setTimeout(() => setCopyState("idle"), 1500);
     } catch {
-      setCopyLabel("复制失败");
+      setCopyState("failed");
     }
   }
 
   return (
     <main className={styles.page}>
       <PageHeader
-        eyebrow={detail.eyebrow ?? "人工验收单"}
+        eyebrow={detail.eyebrow ?? t("人工验收单", "Checklist")}
         title={detail.title}
         {...(detail.lede !== undefined ? { description: detail.lede } : {})}
         actions={
           detail.submittedAt ? (
-            <span className={styles.submitted}>已交接 · {formatTime(detail.submittedAt)}</span>
+            <span className={styles.submitted}>{t("已交接", "Handed back")} · {formatTime(detail.submittedAt)}</span>
           ) : (
-            <span className={styles.draft}>尚未交接</span>
+            <span className={styles.draft}>{t("尚未交接", "Not handed back")}</span>
           )
         }
       />
 
-      <section className={styles.summary} aria-label="验收进度">
-        <div><strong>{items.length}</strong><span>检查项</span></div>
-        <div><strong>{counts.passed}</strong><span>通过</span></div>
-        <div><strong>{counts.failed}</strong><span>未通过</span></div>
-        <div><strong>{counts.skipped}</strong><span>跳过</span></div>
-        <div><strong>{counts.pending}</strong><span>待检查</span></div>
+      <section className={styles.summary} aria-label={t("验收进度", "Progress")}>
+        <div><strong>{items.length}</strong><span>{t("检查项", "Items")}</span></div>
+        <div><strong>{counts.passed}</strong><span>{t("通过", "Passed")}</span></div>
+        <div><strong>{counts.failed}</strong><span>{t("未通过", "Failed")}</span></div>
+        <div><strong>{counts.skipped}</strong><span>{t("跳过", "Skipped")}</span></div>
+        <div><strong>{counts.pending}</strong><span>{t("待检查", "To check")}</span></div>
       </section>
 
       {detail.banner ? <JsonMessage value={detail.banner} /> : null}
@@ -200,12 +204,12 @@ function LoadedChecklistPage({
 
       <footer className={styles.handoff}>
         <div>
-          <strong>{counts.pending === 0 ? "本轮已全部标记" : `还有 ${counts.pending} 项未标记`}</strong>
-          <span>提交后 agent 才会把这一轮结果视为可处理反馈。</span>
+          <strong>{counts.pending === 0 ? t("本轮已全部标记", "Everything is marked") : t(`还有 ${counts.pending} 项未标记`, `${counts.pending} left to check`)}</strong>
+          <span>{t("提交后 agent 才会把这一轮结果视为可处理反馈。", "The agent acts on the results only after you hand them back.")}</span>
         </div>
         <div className={styles.handoffActions}>
           <button type="button" className="button" onClick={() => void copyResults()}>
-            {copyLabel}
+            {copyState === "copied" ? t("已复制", "Copied") : copyState === "failed" ? t("复制失败", "Copy failed") : t("复制结果", "Copy results")}
           </button>
           <button
             type="button"
@@ -213,15 +217,15 @@ function LoadedChecklistPage({
             disabled={handoffState === "submitting"}
             onClick={() => void handoff()}
           >
-            {handoffState === "submitting" ? "正在交接…" : "交给 agent"}
+            {handoffState === "submitting" ? t("正在交接…", "Handing back…") : t("交给 agent", "Hand back to agent")}
           </button>
         </div>
         {handoffState === "ready" ? (
           <p className={styles.feedbackAddress}>
-            Feedback 地址：<code>{feedbackUrl}</code>
+            {t("Feedback 地址：", "Feedback URL: ")}<code>{feedbackUrl}</code>
           </p>
         ) : null}
-        {handoffState === "error" ? <p className={styles.errorText}>提交失败，请重试。</p> : null}
+        {handoffState === "error" ? <p className={styles.errorText}>{t("提交失败，请重试。", "Could not hand back. Try again.")}</p> : null}
       </footer>
     </main>
   );
@@ -250,9 +254,9 @@ function countStatuses(items: readonly ChecklistItem[]) {
 }
 
 function riskLabel(risk: string | undefined): string {
-  if (risk === "crit") return "高风险 · 错了会花钱或丢数据";
-  if (risk === "warn") return "边界风险 · 可能误伤";
-  return "体验检查 · 观感与可用性";
+  if (risk === "crit") return translate("高风险 · 错了会花钱或丢数据", "High risk · could cost money or lose data");
+  if (risk === "warn") return translate("边界风险 · 可能误伤", "Medium risk · could break something nearby");
+  return translate("体验检查 · 观感与可用性", "Experience · look and usability");
 }
 
 function JsonMessage({ value }: { readonly value: Record<string, unknown> }) {
@@ -268,7 +272,7 @@ function JsonMessage({ value }: { readonly value: Record<string, unknown> }) {
 }
 
 function formatTime(value: string): string {
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat(currentLocale() === "zh" ? "zh-CN" : "en-US", {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",

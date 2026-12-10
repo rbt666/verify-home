@@ -2,6 +2,7 @@
 
 import { formatDurationMs } from "../../../lib/date";
 import type { PreviewStep } from "../types";
+import { useT } from "../../../lib/i18n";
 
 export interface PreviewTimelineProps {
   readonly steps: readonly PreviewStep[];
@@ -10,9 +11,10 @@ export interface PreviewTimelineProps {
 }
 
 export function PreviewTimeline({ steps, activeStepId, onSelectStep }: PreviewTimelineProps) {
+  const t = useT();
   return (
     <section className="surface panel">
-      <h2 className="run-list__title">步骤</h2>
+      <h2 className="run-list__title">{t("步骤", "Steps")}</h2>
       <div className="timeline">
         {steps.map((step) => (
           <button

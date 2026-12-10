@@ -4,7 +4,7 @@ import { formatBytes, formatDateTime, formatDurationMs } from "./format";
 
 describe("date and number formatters", () => {
   it("formats date time", () => {
-    expect(formatDateTime("2026-07-07T01:02:03.000Z", "en-US")).toContain("2026");
+    expect(formatDateTime("2026-07-07T01:02:03.000Z")).toContain("2026");
   });
 
   it("handles invalid dates", () => {

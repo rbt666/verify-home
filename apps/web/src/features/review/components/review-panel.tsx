@@ -12,6 +12,7 @@ import { ReviewStatusSelector } from "./review-status-selector";
 import { ReviewSubmitButton } from "./review-submit-button";
 import { useLatestReview } from "../hooks/use-latest-review";
 import { useSubmitReview } from "../hooks/use-submit-review";
+import { useT } from "../../../lib/i18n";
 
 export function ReviewPanel({
   runId,
@@ -22,6 +23,7 @@ export function ReviewPanel({
   readonly canSubmit?: boolean;
   readonly client?: ApiClient;
 }) {
+  const t = useT();
   const [status, setStatus] = useState<ReviewStatusValue>(ReviewStatus.Pending);
   const [comment, setComment] = useState("");
   const latest = useLatestReview(runId, { client });
@@ -44,9 +46,9 @@ export function ReviewPanel({
 
   return (
     <section className="surface panel stack">
-      <h2 className="run-list__title">验收</h2>
+      <h2 className="run-list__title">{t("验收", "Review")}</h2>
       {latest.state.status === "loading" || latest.state.status === "idle" ? (
-        <LoadingState message="正在加载最近验收记录" />
+        <LoadingState message={t("正在加载最近验收记录", "Loading the latest review")} />
       ) : null}
       {latest.state.status === "error" ? <ErrorState error={latest.state.error} /> : null}
       {latest.state.status === "success" ? (
@@ -55,7 +57,7 @@ export function ReviewPanel({
       <form className="stack" onSubmit={handleSubmit}>
         <ReviewStatusSelector value={status} disabled={disabled} onChange={setStatus} />
         <ReviewCommentInput value={comment} disabled={disabled} onChange={setComment} />
-        {!canSubmit ? <p className="muted">当前访问身份不能提交验收。</p> : null}
+        {!canSubmit ? <p className="muted">{t("当前访问身份不能提交验收。", "You cannot review this run.")}</p> : null}
         {mutation.state.status === "error" ? <ErrorState error={mutation.state.error} /> : null}
         <ReviewSubmitButton disabled={!canSubmit} submitting={mutation.isSubmitting} />
       </form>

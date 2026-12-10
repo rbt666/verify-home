@@ -1,3 +1,7 @@
+"use client";
+
+import { useT } from "../../lib/i18n";
+
 export interface MetadataItem {
   readonly label: string;
   readonly value: React.ReactNode;
@@ -5,10 +9,11 @@ export interface MetadataItem {
 }
 
 export function MetadataList({ items }: { readonly items: readonly MetadataItem[] }) {
+  const t = useT();
   const visibleItems = items.filter((item) => !item.hidden && item.value !== undefined && item.value !== "");
 
   if (visibleItems.length === 0) {
-    return <p className="muted">暂无元数据</p>;
+    return <p className="muted">{t("暂无元数据", "No details")}</p>;
   }
 
   return (

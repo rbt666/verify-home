@@ -110,7 +110,7 @@ export class SetupService {
     this.completed = true;
 
     const token = await this.deps.apiTokenService.createToken(project.id, {
-      name: "首次接入",
+      name: "default",
       scopes: AGENT_TOKEN_SCOPES,
       createdByUserId: user.id
     });

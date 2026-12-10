@@ -158,7 +158,7 @@ async function createProject(services: ApiServices, userId: string, body: Record
       throw error;
     });
   const token = await services.apiTokenService.createToken(project.id, {
-    name: "首次接入",
+    name: "default",
     scopes: AGENT_TOKEN_SCOPES,
     createdByUserId: userId
   });

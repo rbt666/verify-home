@@ -1,13 +1,17 @@
+"use client";
+
 import { EmptyState } from "../../../components/feedback/empty-state";
 import type { PreviewStep } from "../types";
+import { useT } from "../../../lib/i18n";
 
 export function ScreenshotGallery({ steps }: { readonly steps: readonly PreviewStep[] }) {
+  const t = useT();
   const stepsWithScreenshot = steps
     .filter((step) => step.screenshot)
     .sort((a, b) => a.stepIndex - b.stepIndex);
 
   if (stepsWithScreenshot.length === 0) {
-    return <EmptyState title="没有截图" message="这个预览记录还没有截图。" />;
+    return <EmptyState title={t("没有截图", "No screenshots")} message={t("这个预览记录还没有截图。", "This run has no screenshots yet.")} />;
   }
 
   return (
@@ -34,7 +38,7 @@ export function ScreenshotGallery({ steps }: { readonly steps: readonly PreviewS
                 href={screenshot.originalUrl ?? screenshot.url}
                 target="_blank"
                 rel="noreferrer"
-                title="打开原图"
+                title={t("打开原图", "Open original")}
               >
                 <img src={screenshot.url} alt={step.title} loading="lazy" />
               </a>

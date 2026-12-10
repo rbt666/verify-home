@@ -7,11 +7,11 @@ Agent 说“做完了”，你在这里验收。
 Agent 把只有人能确认的几项整理成一张验收单发过来。你用手机或任意浏览器逐项检查，有问题就写一句、贴张截图，然后交回去。Agent 读取结果，接着修没通过的。
 
 <p>
-  <img src="docs/images/checklist.png" width="70%" alt="电脑上的验收单：每项写明动作、期望和失败时要提供的信息">
-  <img src="docs/images/checklist-phone.png" width="24%" alt="手机上的同一张验收单">
+  <img src="docs/images/checklist.zh-CN.png" width="70%" alt="电脑上的验收单：每项写明动作、期望和失败时要提供的信息">
+  <img src="docs/images/checklist-phone.zh-CN.png" width="24%" alt="手机上的同一张验收单">
 </p>
 
-部署在你自己的机器上，支持 Claude Code、Codex，以及任何能运行 shell 命令的 Agent。
+部署在你自己的机器上，界面支持中文和英文，可以接入 Claude Code、Codex，以及任何能运行 shell 命令的 Agent。
 
 ## 能做什么
 

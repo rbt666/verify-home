@@ -1,26 +1,35 @@
+"use client";
+
 import type { ReviewStatus, UploadStatus } from "@verify-home/shared";
+import { type Translate, useT } from "../../lib/i18n";
 
-const REVIEW_LABELS: Readonly<Record<ReviewStatus, string>> = {
-  pending: "待验收",
-  approved: "通过",
-  rejected: "拒绝",
-  needs_changes: "需修改"
-};
+export function reviewStatusLabel(status: ReviewStatus, t: Translate): string {
+  return {
+    pending: t("待验收", "To review"),
+    approved: t("通过", "Approved"),
+    rejected: t("拒绝", "Rejected"),
+    needs_changes: t("需修改", "Needs changes")
+  }[status];
+}
 
-const UPLOAD_LABELS: Readonly<Record<UploadStatus, string>> = {
-  created: "已创建",
-  uploading: "上传中",
-  processing: "处理中",
-  ready: "可查看",
-  failed: "失败",
-  expired: "已过期",
-  deleted: "已删除"
-};
+function uploadStatusLabel(status: UploadStatus, t: Translate): string {
+  return {
+    created: t("已创建", "Created"),
+    uploading: t("上传中", "Uploading"),
+    processing: t("处理中", "Processing"),
+    ready: t("可查看", "Ready"),
+    failed: t("失败", "Failed"),
+    expired: t("已过期", "Expired"),
+    deleted: t("已删除", "Deleted")
+  }[status];
+}
 
 export function ReviewStatusBadge({ status }: { readonly status: ReviewStatus }) {
-  return <span className={`status-pill status-pill--${status}`}>{REVIEW_LABELS[status]}</span>;
+  const t = useT();
+  return <span className={`status-pill status-pill--${status}`}>{reviewStatusLabel(status, t)}</span>;
 }
 
 export function UploadStatusBadge({ status }: { readonly status: UploadStatus }) {
-  return <span className={`status-pill status-pill--${status}`}>{UPLOAD_LABELS[status]}</span>;
+  const t = useT();
+  return <span className={`status-pill status-pill--${status}`}>{uploadStatusLabel(status, t)}</span>;
 }

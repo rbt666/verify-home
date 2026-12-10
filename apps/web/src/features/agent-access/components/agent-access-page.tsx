@@ -6,6 +6,7 @@ import { ErrorState } from "../../../components/feedback/error-state";
 import { LoadingState } from "../../../components/feedback/loading-state";
 import { PageHeader } from "../../../components/layout/page-header";
 import { isApiError, isForbiddenError, toDisplayError } from "../../../lib/api-client/errors";
+import { formatDateTime } from "../../../lib/date";
 import { useProjectList } from "../../project/hooks/use-project-list";
 import {
   createProject,
@@ -16,14 +17,16 @@ import {
   type ApiTokenSummary
 } from "../api";
 import { AgentInstallCommand } from "./agent-install-command";
+import { useT } from "../../../lib/i18n";
 
 export function AgentAccessPage() {
+  const t = useT();
   const projects = useProjectList();
 
   return (
     <main className="page-frame">
-      <PageHeader title="Agent 接入" description="每个项目有自己的 token。丢失或泄露时，作废旧的再新建一个。" />
-      {projects.status === "idle" || projects.status === "loading" ? <LoadingState message="正在加载项目" /> : null}
+      <PageHeader title={t("Agent 接入", "Agent access")} description={t("每个项目有自己的 token。丢失或泄露时，作废旧的再新建一个。", "Each project has its own tokens. If one is lost or leaked, revoke it and create a new one.")} />
+      {projects.status === "idle" || projects.status === "loading" ? <LoadingState message={t("正在加载项目", "Loading projects")} /> : null}
       {projects.status === "error" ? <ErrorState error={projects.error} /> : null}
       {projects.status === "success" ? (
         <>
@@ -38,6 +41,7 @@ export function AgentAccessPage() {
 }
 
 function ProjectTokens({ slug, name }: { readonly slug: string; readonly name: string }) {
+  const t = useT();
   const [tokens, setTokens] = useState<readonly ApiTokenSummary[]>();
   const [loadError, setLoadError] = useState<unknown>();
   const [message, setMessage] = useState("");
@@ -61,7 +65,7 @@ function ProjectTokens({ slug, name }: { readonly slug: string; readonly name: s
     try {
       await action();
     } catch (error) {
-      setMessage(`操作失败：${toDisplayError(error).message}`);
+      setMessage(t(`操作失败：${toDisplayError(error).message}`, `That did not work: ${toDisplayError(error).message}`));
     }
     await reload();
     setWorking(false);
@@ -72,27 +76,27 @@ function ProjectTokens({ slug, name }: { readonly slug: string; readonly name: s
       <h2 className="section-title">{name} <small className="muted">{slug}</small></h2>
       {loadError !== undefined ? (
         <p className="muted">
-          {isForbiddenError(loadError) ? "只有项目所有者可以管理 token。" : `加载失败：${toDisplayError(loadError).message}`}
+          {isForbiddenError(loadError) ? t("只有项目所有者可以管理 token。", "Only the project owner can manage tokens.") : t(`加载失败：${toDisplayError(loadError).message}`, `Could not load: ${toDisplayError(loadError).message}`)}
         </p>
       ) : (
         <>
-          {tokens?.length === 0 ? <p className="muted">还没有可用的 token。</p> : null}
+          {tokens?.length === 0 ? <p className="muted">{t("还没有可用的 token。", "No active tokens.")}</p> : null}
           <ul className="token-list">
             {tokens?.map((token) => (
               <li key={token.id}>
                 <span>
                   <strong>{token.name}</strong>
                   <small className="muted">
-                    {token.tokenPrefix}… · {token.lastUsedAt ? `最近使用 ${new Date(token.lastUsedAt).toLocaleString()}` : "从未使用"}
+                    {token.tokenPrefix}… · {token.lastUsedAt ? t(`最近使用 ${formatDateTime(token.lastUsedAt)}`, `last used ${formatDateTime(token.lastUsedAt)}`) : t("从未使用", "never used")}
                   </small>
                 </span>
-                <button className="button" type="button" disabled={working} aria-label={`作废 ${token.name}`}
+                <button className="button" type="button" disabled={working} aria-label={t(`作废 ${token.name}`, `Revoke ${token.name}`)}
                   onClick={() => {
-                    if (window.confirm(`作废“${token.name}”？使用它的 Agent 会立即无法访问。`)) {
+                    if (window.confirm(t(`作废“${token.name}”？使用它的 Agent 会立即无法访问。`, `Revoke "${token.name}"? Agents using it lose access immediately.`))) {
                       void run(() => revokeToken(slug, token.id));
                     }
                   }}>
-                  作废
+                  {t("作废", "Revoke")}
                 </button>
               </li>
             ))}
@@ -106,8 +110,8 @@ function ProjectTokens({ slug, name }: { readonly slug: string; readonly name: s
               form.reset();
             });
           }}>
-            <input name="name" aria-label={`${name} 新 token 名称`} placeholder="用在哪里，例如：公司电脑" maxLength={160} required />
-            <button className="button" type="submit" disabled={working}>新建 token</button>
+            <input name="name" aria-label={t(`${name} 新 token 名称`, `New token name for ${name}`)} placeholder={t("用在哪里，例如：公司电脑", "Where it is used, e.g. work laptop")} maxLength={160} required />
+            <button className="button" type="submit" disabled={working}>{t("新建 token", "New token")}</button>
           </form>
         </>
       )}
@@ -117,6 +121,7 @@ function ProjectTokens({ slug, name }: { readonly slug: string; readonly name: s
 }
 
 function NewProject() {
+  const t = useT();
   const [error, setError] = useState("");
   const [working, setWorking] = useState(false);
   const [access, setAccess] = useState<AgentAccess>();
@@ -131,27 +136,27 @@ function NewProject() {
     } catch (failure) {
       setError(
         isApiError(failure) && failure.status === 409
-          ? "这个项目标识已被使用。"
-          : `创建失败：${toDisplayError(failure).message}`
+          ? t("这个项目标识已被使用。", "This project ID is taken.")
+          : t(`创建失败：${toDisplayError(failure).message}`, `Could not create: ${toDisplayError(failure).message}`)
       );
     }
     setWorking(false);
   }
 
   return (
-    <section className="surface panel stack" aria-label="新建项目">
-      <h2 className="section-title">新建项目</h2>
+    <section className="surface panel stack" aria-label={t("新建项目", "New project")}>
+      <h2 className="section-title">{t("新建项目", "New project")}</h2>
       {access ? (
         <>
           <AgentInstallCommand access={access} />
-          <div><button className="button" type="button" onClick={() => window.location.reload()}>我已保存，完成</button></div>
+          <div><button className="button" type="button" onClick={() => window.location.reload()}>{t("我已保存，完成", "I've saved it, done")}</button></div>
         </>
       ) : (
         <form className="inline-form" onSubmit={submit}>
-          <input name="projectName" aria-label="新项目名称" placeholder="项目名称" maxLength={160} required />
-          <input name="projectSlug" aria-label="新项目标识" placeholder="标识，例如 my-app" maxLength={80}
-            pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?" title="小写字母、数字和连字符" required />
-          <button className="button" type="submit" disabled={working}>创建</button>
+          <input name="projectName" aria-label={t("新项目名称", "New project name")} placeholder={t("项目名称", "Project name")} maxLength={160} required />
+          <input name="projectSlug" aria-label={t("新项目标识", "New project ID")} placeholder={t("标识，例如 my-app", "ID, e.g. my-app")} maxLength={80}
+            pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?" title={t("小写字母、数字和连字符", "Lowercase letters, digits and hyphens")} required />
+          <button className="button" type="submit" disabled={working}>{t("创建", "Create")}</button>
         </form>
       )}
       {error ? <p className="auth-error" role="alert">{error}</p> : null}

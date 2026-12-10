@@ -11,7 +11,7 @@ The agent sends a short checklist of what only a human can confirm. You go throu
   <img src="docs/images/checklist-phone.png" width="24%" alt="The same checklist on a phone">
 </p>
 
-It is self-hosted and works with Claude Code, Codex and any agent that can run a shell command. The web interface is currently in Chinese only; checklists can be written in any language.
+It is self-hosted and works with Claude Code, Codex and any agent that can run a shell command. The interface is available in English and Chinese; checklists can be written in any language.
 
 ## What you get
 
@@ -36,7 +36,7 @@ docker compose logs verify-home
 2. Copy the command shown on the page and run it on the machine where your agent works. It stores the credentials in `~/.config/verify-home/` and installs the skill into `~/.agents/skills` and, if you use Claude Code, `~/.claude/skills`.
 3. Restart your agent and tell it: *"When you're done, send me a checklist with verify-home."*
 
-When you have gone through the checklist, press **交给 agent** ("hand to agent") and tell the agent you are done.
+When you have gone through the checklist, press **Hand back to agent** and tell the agent you are done.
 
 To see what a checklist looks like before involving an agent, push the example:
 
@@ -44,7 +44,7 @@ To see what a checklist looks like before involving an agent, push the example:
 sh ~/.agents/skills/verify-home/scripts/verify-home.sh push examples/checklist.en.json
 ```
 
-Add projects, create tokens and revoke them under **Agent 接入** ("agent access").
+Add projects, create tokens and revoke them under **Agent access**.
 
 ## Opening it from other devices
 

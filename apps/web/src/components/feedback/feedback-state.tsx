@@ -1,4 +1,7 @@
+"use client";
+
 import type { DisplayError } from "../../lib/api-client/errors";
+import { useT } from "../../lib/i18n";
 
 export interface FeedbackStateProps {
   readonly title: string;
@@ -15,9 +18,10 @@ export function FeedbackState({
   error,
   action
 }: FeedbackStateProps) {
+  const t = useT();
   return (
     <section className="surface feedback-state" data-tone={tone} role={tone === "error" ? "alert" : undefined}>
-      {tone === "loading" ? <span className="spinner" aria-label="加载中" /> : null}
+      {tone === "loading" ? <span className="spinner" aria-label={t("加载中", "Loading")} /> : null}
       <h2 className="feedback-state__title">{title}</h2>
       {message ? <p className="feedback-state__message">{message}</p> : null}
       {error ? (

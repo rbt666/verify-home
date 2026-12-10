@@ -2,12 +2,8 @@
 
 import { ReviewStatusValues, type ReviewStatus } from "@verify-home/shared";
 
-const LABELS: Readonly<Record<ReviewStatus, string>> = {
-  pending: "待验收",
-  approved: "通过",
-  rejected: "拒绝",
-  needs_changes: "需修改"
-};
+import { reviewStatusLabel } from "../../../components/data-display/status-badge";
+import { useT } from "../../../lib/i18n";
 
 export function ReviewStatusSelector({
   value,
@@ -18,9 +14,10 @@ export function ReviewStatusSelector({
   readonly disabled?: boolean;
   readonly onChange: (status: ReviewStatus) => void;
 }) {
+  const t = useT();
   return (
     <label className="stack">
-      <span className="muted">验收状态</span>
+      <span className="muted">{t("验收状态", "Status")}</span>
       <select
         className="button"
         disabled={disabled}
@@ -29,7 +26,7 @@ export function ReviewStatusSelector({
       >
         {ReviewStatusValues.map((status) => (
           <option key={status} value={status}>
-            {LABELS[status]}
+            {reviewStatusLabel(status, t)}
           </option>
         ))}
       </select>

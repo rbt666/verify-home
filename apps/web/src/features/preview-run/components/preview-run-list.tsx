@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 
 import { ReviewStatusBadge, UploadStatusBadge } from "../../../components/data-display/status-badge";
 import { formatDateTime } from "../../../lib/date";
 import type { PreviewRunListItem } from "../types";
+import { useT } from "../../../lib/i18n";
 
 export function PreviewRunList({
   projectSlug,
@@ -11,6 +14,7 @@ export function PreviewRunList({
   readonly projectSlug: string;
   readonly runs: readonly PreviewRunListItem[];
 }) {
+  const t = useT();
   return (
     <div className="submission-grid">
       {runs.map((run) => (
@@ -23,7 +27,7 @@ export function PreviewRunList({
           >
             {run.coverScreenshot ? (
               <img
-                alt={`${run.title} 的第一张截图`}
+                alt={t(`${run.title} 的第一张截图`, `First screenshot of ${run.title}`)}
                 height={run.coverScreenshot.height}
                 loading="lazy"
                 src={run.coverScreenshot.url}
@@ -32,7 +36,7 @@ export function PreviewRunList({
             ) : (
               <span className="submission-card__empty-cover">
                 <span aria-hidden="true">▧</span>
-                暂无截图
+                {t("暂无截图", "No screenshot")}
               </span>
             )}
           </Link>
@@ -56,8 +60,8 @@ export function PreviewRunList({
               </h3>
             </div>
             <div className="submission-card__meta">
-              <span>{run.environment ?? "未知环境"}</span>
-              <span>{run.stepCount} 个步骤</span>
+              <span>{run.environment ?? t("未知环境", "Unknown environment")}</span>
+              <span>{t(`${run.stepCount} 个步骤`, `Steps: ${run.stepCount}`)}</span>
               <time dateTime={run.createdAt}>{formatDateTime(run.createdAt)}</time>
             </div>
           </div>

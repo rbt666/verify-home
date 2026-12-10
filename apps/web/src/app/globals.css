@@ -1008,3 +1008,22 @@ button:disabled {
     padding: 6px 10px 6px 0;
   }
 }
+
+.language-switch {
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.language-switch:hover {
+  text-decoration: underline;
+}
+
+.auth-language {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}

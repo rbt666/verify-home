@@ -15,6 +15,7 @@ import { ScreenshotGallery } from "./screenshot-gallery";
 import { ScreenshotViewer } from "./screenshot-viewer";
 import { usePreviewRun } from "../hooks/use-preview-run";
 import { useStepNavigation } from "../hooks/use-step-navigation";
+import { useT } from "../../../lib/i18n";
 
 type ViewerMode = "single" | "grid";
 
@@ -29,10 +30,11 @@ export function PreviewRunPage({
   readonly actionsSlot?: React.ReactNode;
   readonly reviewSlot?: React.ReactNode;
 }) {
+  const t = useT();
   const state = usePreviewRun(runId, { client });
 
   if (state.status === "idle" || state.status === "loading") {
-    return <LoadingState message="正在加载预览详情" />;
+    return <LoadingState message={t("正在加载预览详情", "Loading run")} />;
   }
 
   if (state.status === "error") {
@@ -51,6 +53,7 @@ function LoadedPreviewRunPage({
   readonly actionsSlot?: React.ReactNode;
   readonly reviewSlot?: React.ReactNode;
 }) {
+  const t = useT();
   const navigation = useStepNavigation(run.steps);
   const [viewerMode, setViewerMode] = useState<ViewerMode>("grid");
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -101,7 +104,7 @@ function LoadedPreviewRunPage({
       viewer={
         <div className={isFullscreen ? "stack viewer-shell viewer-shell--fullscreen" : "stack"}>
           <div className="viewer-toolbar">
-            <div className="segmented" role="group" aria-label="截图视图">
+            <div className="segmented" role="group" aria-label={t("截图视图", "Screenshot view")}>
               <button
                 type="button"
                 className={
@@ -112,7 +115,7 @@ function LoadedPreviewRunPage({
                 aria-pressed={viewerMode === "single"}
                 onClick={() => setViewerMode("single")}
               >
-                单图
+                {t("单图", "Single")}
               </button>
               <button
                 type="button"
@@ -124,7 +127,7 @@ function LoadedPreviewRunPage({
                 aria-pressed={viewerMode === "grid"}
                 onClick={() => setViewerMode("grid")}
               >
-                平铺全部
+                {t("平铺全部", "All")}
               </button>
             </div>
             <button
@@ -133,7 +136,7 @@ function LoadedPreviewRunPage({
               aria-pressed={isFullscreen}
               onClick={() => setIsFullscreen((value) => !value)}
             >
-              {isFullscreen ? "退出全屏 (Esc)" : "网页全屏"}
+              {isFullscreen ? t("退出全屏 (Esc)", "Exit full screen (Esc)") : t("网页全屏", "Full screen")}
             </button>
           </div>
           {viewerMode === "single" ? (

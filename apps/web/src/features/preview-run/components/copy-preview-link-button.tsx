@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "../../../lib/i18n";
 
-export function CopyPreviewLinkButton({ label = "复制链接" }: { readonly label?: string }) {
+export function CopyPreviewLinkButton({ label }: { readonly label?: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
 
   async function copyLink() {
@@ -16,7 +18,7 @@ export function CopyPreviewLinkButton({ label = "复制链接" }: { readonly lab
 
   return (
     <button className="button" type="button" onClick={copyLink}>
-      {copied ? "已复制" : label}
+      {copied ? t("已复制", "Copied") : label ?? t("复制链接", "Copy link")}
     </button>
   );
 }

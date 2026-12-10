@@ -8,6 +8,9 @@ import { ErrorState } from "../../components/feedback/error-state";
 import { LoadingState } from "../../components/feedback/loading-state";
 import { PageHeader } from "../../components/layout/page-header";
 import { createApiClient, getApiBaseUrl } from "../../lib/api-client/client";
+import { formatDateTime } from "../../lib/date";
+import { useT } from "../../lib/i18n";
+import { translate } from "../../lib/locale";
 
 export interface ChecklistSummary {
   readonly slug: string;
@@ -25,6 +28,7 @@ type State =
   | { readonly status: "success"; readonly data: readonly ChecklistSummary[] };
 
 export function ChecklistInbox() {
+  const t = useT();
   const [state, setState] = useState<State>({ status: "loading" });
 
   useEffect(() => {
@@ -44,8 +48,8 @@ export function ChecklistInbox() {
 
   return (
     <main className="page-frame">
-      <PageHeader title="验收单" description="Agent 做完后推送到这里，逐项确认，再交回给它。" />
-      {state.status === "loading" ? <LoadingState message="正在加载验收单" /> : null}
+      <PageHeader title={t("验收单", "Checklists")} description={t("Agent 做完后推送到这里，逐项确认，再交回给它。", "Your agent sends checklists here. Go through them and hand them back.")} />
+      {state.status === "loading" ? <LoadingState message={t("正在加载验收单", "Loading checklists")} /> : null}
       {state.status === "error" ? <ErrorState error={state.error} /> : null}
       {state.status === "success" ? <ChecklistList checklists={state.data} /> : null}
     </main>
@@ -53,11 +57,12 @@ export function ChecklistInbox() {
 }
 
 export function ChecklistList({ checklists }: { readonly checklists: readonly ChecklistSummary[] }) {
+  const t = useT();
   if (checklists.length === 0) {
     return (
       <>
-        <EmptyState title="还没有验收单" message="接上 Agent 后，对它说：“做完后用 verify-home 发一张验收单给我。”" />
-        <div><Link className="button button--primary" href="/agent-access">接入 Agent</Link></div>
+        <EmptyState title={t("还没有验收单", "No checklists yet")} message={t("接上 Agent 后，对它说：“做完后用 verify-home 发一张验收单给我。”", "Connect your agent and tell it: \"When you're done, send me a checklist with verify-home.\"")} />
+        <div><Link className="button button--primary" href="/agent-access">{t("接入 Agent", "Connect an agent")}</Link></div>
       </>
     );
   }
@@ -65,8 +70,8 @@ export function ChecklistList({ checklists }: { readonly checklists: readonly Ch
   const done = checklists.filter((checklist) => checklist.submittedAt !== null);
   return (
     <>
-      <Section title="待验收" empty="都处理完了。" checklists={open} />
-      {done.length > 0 ? <Section title="已交回" empty="" checklists={done} /> : null}
+      <Section title={t("待验收", "To review")} empty={t("都处理完了。", "All done.")} checklists={open} />
+      {done.length > 0 ? <Section title={t("已交回", "Handed back")} empty="" checklists={done} /> : null}
     </>
   );
 }
@@ -76,9 +81,10 @@ function Section({ title, empty, checklists }: {
   readonly empty: string;
   readonly checklists: readonly ChecklistSummary[];
 }) {
+  const t = useT();
   return (
     <section className="stack" aria-label={title}>
-      <h2 className="section-title">{title}（{checklists.length}）</h2>
+      <h2 className="section-title">{t(`${title}（${checklists.length}）`, `${title} (${checklists.length})`)}</h2>
       {checklists.length === 0 ? <p className="muted">{empty}</p> : null}
       <ul className="checklist-inbox">
         {checklists.map((checklist) => (
@@ -86,7 +92,7 @@ function Section({ title, empty, checklists }: {
             <Link className="surface" href={`/projects/${encodeURIComponent(checklist.project.slug)}/checklists/${encodeURIComponent(checklist.slug)}`}>
               <strong>{checklist.title}</strong>
               <small className="muted">
-                {checklist.project.name} · {checklist.requirementKey} · {new Date(checklist.updatedAt).toLocaleString()}
+                {checklist.project.name} · {checklist.requirementKey} · {formatDateTime(checklist.updatedAt)}
               </small>
               <small>{describeProgress(checklist.counts)}</small>
             </Link>
@@ -99,9 +105,9 @@ function Section({ title, empty, checklists }: {
 
 export function describeProgress(counts: ChecklistSummary["counts"]): string {
   return [
-    counts.pending > 0 ? `${counts.pending} 项待检查` : "",
-    counts.failed > 0 ? `${counts.failed} 项未通过` : "",
-    counts.passed > 0 ? `${counts.passed} 项通过` : "",
-    counts.skipped > 0 ? `${counts.skipped} 项跳过` : ""
-  ].filter(Boolean).join("，");
+    counts.pending > 0 ? translate(`${counts.pending} 项待检查`, `${counts.pending} to check`) : "",
+    counts.failed > 0 ? translate(`${counts.failed} 项未通过`, `${counts.failed} failed`) : "",
+    counts.passed > 0 ? translate(`${counts.passed} 项通过`, `${counts.passed} passed`) : "",
+    counts.skipped > 0 ? translate(`${counts.skipped} 项跳过`, `${counts.skipped} skipped`) : ""
+  ].filter(Boolean).join(translate("，", ", "));
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { REVIEW_COMMENT_MAX_LENGTH } from "../types";
+import { useT } from "../../../lib/i18n";
 
 export function ReviewCommentInput({
   value,
@@ -11,11 +12,12 @@ export function ReviewCommentInput({
   readonly disabled?: boolean;
   readonly onChange: (value: string) => void;
 }) {
+  const t = useT();
   const remaining = REVIEW_COMMENT_MAX_LENGTH - value.length;
 
   return (
     <label className="stack">
-      <span className="muted">备注</span>
+      <span className="muted">{t("备注", "Comment")}</span>
       <textarea
         className="button"
         style={{ justifyContent: "start", minHeight: 110, resize: "vertical" }}
@@ -24,7 +26,7 @@ export function ReviewCommentInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      <span className="muted">{remaining} 字可用</span>
+      <span className="muted">{t(`${remaining} 字可用`, `${remaining} characters left`)}</span>
     </label>
   );
 }

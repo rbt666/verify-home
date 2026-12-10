@@ -1,6 +1,7 @@
 import { ApiError, parseApiError } from "./errors";
 import { generateRequestId as defaultGenerateRequestId } from "./request-id";
 import { ApiErrorCode } from "@verify-home/shared";
+import { translate } from "../locale";
 
 /** 可注入的 fetch，测试里替换为 fake 以断言请求头/模式。 */
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -137,7 +138,7 @@ export class ApiClient {
     } catch {
       throw new ApiError({
         code: ApiErrorCode.InternalError,
-        message: "网络请求失败",
+        message: translate("网络请求失败", "Network request failed"),
         status: 0,
         requestId
       });
@@ -161,7 +162,7 @@ export class ApiClient {
       } catch {
         throw new ApiError({
           code: ApiErrorCode.InternalError,
-          message: "响应数据与约定格式不一致",
+          message: translate("响应数据与约定格式不一致", "The response has an unexpected format"),
           status: response.status,
           requestId: responseRequestId
         });

@@ -15,12 +15,7 @@ import type {
   UpdateChecklistResultInput
 } from "../types";
 import styles from "./checklist.module.css";
-
-const STATUS_OPTIONS: readonly { status: ResultStatus; label: string }[] = [
-  { status: ChecklistItemResultStatus.Passed, label: "通过" },
-  { status: ChecklistItemResultStatus.Failed, label: "未通过" },
-  { status: ChecklistItemResultStatus.Skipped, label: "跳过" }
-];
+import { useT } from "../../../lib/i18n";
 
 export interface ChecklistItemCardProps {
   readonly item: ChecklistItem;
@@ -42,6 +37,12 @@ export function ChecklistItemCard({
   onUpload,
   onDeleteScreenshot
 }: ChecklistItemCardProps) {
+  const t = useT();
+  const statusOptions: readonly { status: ResultStatus; label: string }[] = [
+    { status: ChecklistItemResultStatus.Passed, label: t("通过", "Pass") },
+    { status: ChecklistItemResultStatus.Failed, label: t("未通过", "Fail") },
+    { status: ChecklistItemResultStatus.Skipped, label: t("跳过", "Skip") }
+  ];
   const [note, setNote] = useState(item.result.note ?? "");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "conflict" | "error">(
     "idle"
@@ -137,8 +138,8 @@ export function ChecklistItemCard({
           <h3 className={styles.itemTitle}>{item.title}</h3>
           {item.path ? <code className={styles.path}>{item.path}</code> : null}
         </div>
-        <div className={styles.statusControl} role="group" aria-label={`${item.title} 验收结果`}>
-          {STATUS_OPTIONS.map((option) => (
+        <div className={styles.statusControl} role="group" aria-label={t(`${item.title} 验收结果`, `${item.title} result`)}>
+          {statusOptions.map((option) => (
             <button
               key={option.status}
               type="button"
@@ -167,12 +168,12 @@ export function ChecklistItemCard({
       ) : null}
 
       <label className={styles.noteField}>
-        <span>记录</span>
+        <span>{t("记录", "Notes")}</span>
         <textarea
-          aria-label={`${item.title} 记录`}
+          aria-label={t(`${item.title} 记录`, `${item.title} notes`)}
           value={note}
           rows={compact ? 2 : 3}
-          placeholder="补充现象、复现条件或失败信息…"
+          placeholder={t("补充现象、复现条件或失败信息…", "What happened, how to reproduce it, error details…")}
           onChange={(event) => scheduleNoteSave(event.target.value)}
         />
       </label>
@@ -180,15 +181,15 @@ export function ChecklistItemCard({
       <div className={styles.saveMeta} aria-live="polite">
         <span>
           {item.result.lastEditedBy
-            ? `最后由 ${item.result.lastEditedBy} 修改`
-            : "尚无人修改"}
+            ? t(`最后由 ${item.result.lastEditedBy} 修改`, `Last edited by ${item.result.lastEditedBy}`)
+            : t("尚无人修改", "Not edited yet")}
         </span>
         <span>
-          {saveState === "saving" ? "保存中…" : null}
-          {saveState === "saved" ? "已保存" : null}
-          {saveState === "conflict" ? "内容已由他人更新，已刷新为服务器版本" : null}
-          {saveState === "error" ? "保存失败，请重试" : null}
-          {item.result.staleNote ? "旧记录对应的检查内容已变化，请复核" : null}
+          {saveState === "saving" ? t("保存中…", "Saving…") : null}
+          {saveState === "saved" ? t("已保存", "Saved") : null}
+          {saveState === "conflict" ? t("内容已由他人更新，已刷新为服务器版本", "Someone else changed this. Showing the latest version.") : null}
+          {saveState === "error" ? t("保存失败，请重试", "Could not save. Try again.") : null}
+          {item.result.staleNote ? t("旧记录对应的检查内容已变化，请复核", "This item changed after the note was written. Check it again.") : null}
         </span>
       </div>
 
@@ -210,7 +211,7 @@ export function ChecklistItemCard({
           disabled={assetState === "working"}
           onClick={() => fileInput.current?.click()}
         >
-          {assetState === "working" ? "处理中…" : "上传截图"}
+          {assetState === "working" ? t("处理中…", "Working…") : t("上传截图", "Upload screenshot")}
         </button>
         <input
           ref={fileInput}
@@ -224,13 +225,13 @@ export function ChecklistItemCard({
         />
         <input
           className={styles.pasteTarget}
-          aria-label={`${item.title} 粘贴图片`}
-          placeholder="点此粘贴图片（⌘V / Ctrl+V）"
+          aria-label={t(`${item.title} 粘贴图片`, `${item.title} paste image`)}
+          placeholder={t("点此粘贴图片（⌘V / Ctrl+V）", "Paste an image here (⌘V / Ctrl+V)")}
           value=""
           onChange={() => { /* Only pasted images are accepted. */ }}
           disabled={assetState === "working"}
         />
-        {assetState === "error" ? <p role="alert" className={styles.errorText}>截图操作失败，请重试。</p> : null}
+        {assetState === "error" ? <p role="alert" className={styles.errorText}>{t("截图操作失败，请重试。", "That did not work. Try again.")}</p> : null}
       </div>
 
       <details
@@ -238,8 +239,8 @@ export function ChecklistItemCard({
         open={item.needsScreenshot || item.screenshots.length > 0}
       >
         <summary>
-          截图 {item.screenshots.length > 0 ? `(${item.screenshots.length})` : ""}
-          {item.needsScreenshot ? <span className={styles.required}>建议上传</span> : null}
+          {t("截图", "Screenshots")} {item.screenshots.length > 0 ? `(${item.screenshots.length})` : ""}
+          {item.needsScreenshot ? <span className={styles.required}>{t("建议上传", "Recommended")}</span> : null}
         </summary>
         <div className={styles.screenshotBody}>
           {item.screenshots.length > 0 ? (
@@ -247,20 +248,20 @@ export function ChecklistItemCard({
               {item.screenshots.map((screenshot) => (
                 <figure key={screenshot.id}>
                   <a href={screenshot.originalUrl} target="_blank" rel="noreferrer">
-                    <img src={screenshot.url} alt={`${item.title} 验收截图`} />
+                    <img src={screenshot.url} alt={t(`${item.title} 验收截图`, `${item.title} screenshot`)} />
                   </a>
                   <button
                     type="button"
                     disabled={assetState === "working"}
                     onClick={() => void removeScreenshot(screenshot.id)}
                   >
-                    删除
+                    {t("删除", "Delete")}
                   </button>
                 </figure>
               ))}
             </div>
           ) : (
-            <p>尚未上传截图。</p>
+            <p>{t("尚未上传截图。", "No screenshots yet.")}</p>
           )}
         </div>
       </details>

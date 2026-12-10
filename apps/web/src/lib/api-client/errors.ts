@@ -3,6 +3,7 @@ import {
   apiErrorResponseSchema,
   type ApiErrorDetail
 } from "@verify-home/shared";
+import { translate } from "../locale";
 
 /**
  * 统一的 API 错误对象。前端所有对后端错误的展示与判断都基于它，
@@ -73,7 +74,7 @@ export function parseApiError(input: ParseApiErrorInput): ApiError {
   const code = STATUS_FALLBACK_CODE[input.status] ?? ApiErrorCode.InternalError;
   return new ApiError({
     code,
-    message: `请求失败 (HTTP ${input.status})`,
+    message: translate(`请求失败 (HTTP ${input.status})`, `Request failed (HTTP ${input.status})`),
     status: input.status,
     ...(input.requestId ? { requestId: input.requestId } : {})
   });
@@ -122,5 +123,5 @@ export function toDisplayError(error: unknown): DisplayError {
   if (typeof error === "string" && error.length > 0) {
     return { message: error };
   }
-  return { message: "未知错误" };
+  return { message: translate("未知错误", "Unknown error") };
 }
