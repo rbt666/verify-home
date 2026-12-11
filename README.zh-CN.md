@@ -79,6 +79,33 @@ docker compose exec verify-home bash deploy/reset-password.sh you@example.com
 
 **已有统一登录**：`VERIFY_HOME_TRUST_USER_HEADER=1` 会停用内置登录，改为信任请求头 `X-User-Id`。只有前面的代理会验证用户并覆盖这个请求头时才能打开，否则任何人都能冒充成员。
 
+## 支持的文件
+
+| 类型 | 格式 | 大小上限 | 用在哪里 |
+| --- | --- | --- | --- |
+| 图片 | PNG、JPEG、WebP；文件上传还支持 GIF | 每张 10 MiB | 验收单、截图归档、文件上传 |
+| 网页 | 单个 `.html`，或根目录有 `index.html` 的静态网站 `.zip` | 解压后 20 MiB | 网页预览 |
+| 视频 | MP4、M4V、MOV、WebM、MKV | 60 MiB | 文件上传，能否在线播放取决于浏览器 |
+| 压缩包 | ZIP、7z、RAR、GZ、TGZ | 60 MiB | 文件上传，只供下载 |
+| Markdown | 随一次运行提交的文字，不是单独的文件 | 65,536 个字符 | 截图归档里的报告，登录后可见 |
+
+同一个 ZIP，用网页预览发布会变成能打开的网站；在“文件上传”里上传，就只是一个下载文件。
+
+## 架构
+
+```mermaid
+flowchart TD
+  A["Agent 所在机器<br/>Skill + 脚本"] -->|"推送验收单、读回结果"| W
+  U["你的浏览器<br/>手机或电脑"] -->|"验收、传截图"| W
+  subgraph D["Docker Compose"]
+    W["网页服务 Next.js<br/>唯一对外端口"] -->|"转发接口请求"| P["接口服务 Node.js"]
+    P --> DB[("PostgreSQL<br/>账号、验收单、结果")]
+    P --> F[("文件存储<br/>截图、附件、预览页")]
+  end
+```
+
+人用邮箱和密码登录；Agent 用项目 token，可以随时作废。Skill 由你部署的服务直接提供，所以装到的版本和服务一致。
+
 ## 目前的限制
 
 - 只有一个账号，还不能邀请成员。

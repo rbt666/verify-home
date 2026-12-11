@@ -79,6 +79,33 @@ docker compose exec verify-home bash deploy/reset-password.sh you@example.com
 
 **Existing single sign-on**: `VERIFY_HOME_TRUST_USER_HEADER=1` turns off the built-in login and trusts the `X-User-Id` header. Enable it only behind a proxy that authenticates users and overwrites that header; otherwise anyone can impersonate a member.
 
+## Supported files
+
+| Type | Formats | Size limit | Where |
+| --- | --- | --- | --- |
+| Images | PNG, JPEG, WebP; GIF in file sharing only | 10 MiB each | Checklists, screenshot archive, file sharing |
+| Web pages | One `.html` file, or a static site as `.zip` with `index.html` at its root | 20 MiB, unpacked | Page previews |
+| Videos | MP4, M4V, MOV, WebM, MKV | 60 MiB | File sharing; playback depends on the browser |
+| Archives | ZIP, 7z, RAR, GZ, TGZ | 60 MiB | File sharing, download only |
+| Markdown | Text sent along with a run, not a separate file | 65,536 characters | Report in the screenshot archive, visible after signing in |
+
+A ZIP published as a page preview opens as a website. The same ZIP uploaded under **Files** is only a download.
+
+## How it works
+
+```mermaid
+flowchart TD
+  A["Agent machine<br/>skill + shell script"] -->|"push checklist, read results"| W
+  U["Your browser<br/>phone or computer"] -->|"review, add screenshots"| W
+  subgraph D["Docker Compose"]
+    W["Web server, Next.js<br/>the only exposed port"] -->|"forwards API requests"| P["API server, Node.js"]
+    P --> DB[("PostgreSQL<br/>accounts, checklists, results")]
+    P --> F[("File storage<br/>screenshots, uploads, previews")]
+  end
+```
+
+People sign in with email and password. Agents use a project token that you can revoke at any time. The server hands out the skill itself, so the skill you install matches the version you run.
+
 ## Limits
 
 - One account. Members cannot be invited yet.
