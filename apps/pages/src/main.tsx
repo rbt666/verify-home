@@ -4,7 +4,7 @@ import { LocaleProvider } from "../../web/src/lib/i18n";
 import { LOCALE_COOKIE, resolveLocale } from "../../web/src/lib/locale";
 import "../../web/src/app/globals.css";
 import { App } from "./app";
-import "./demo.css";
+import "./pages.css";
 
 const cookie = document.cookie
   .split("; ")

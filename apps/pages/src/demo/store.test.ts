@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
 
-import { checklistDetailSchema } from "../../web/src/features/checklist/types";
-import { BUG_KEY } from "./demo-content";
-import { DemoStore } from "./demo-store";
+import { checklistDetailSchema } from "../../../web/src/features/checklist/types";
+import { BUG_KEY } from "./content";
+import { DemoStore } from "./store";
 
 const url = (path: string) => `https://demo.invalid/api/v1${path}`;
 const review = (store: DemoStore, key: string, body: object) =>

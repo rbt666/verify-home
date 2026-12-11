@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8" />
+<script>
+  // Shows a page it receives from its parent. Only inside a sandbox, where that page cannot reach
+  // anything stored by this site: anyone could embed this file and send it a page of their own.
+  if (self.origin === "null") {
+    addEventListener("message", (event) => {
+      if (event.source !== parent) return;
+      document.open();
+      document.write(event.data);
+      document.close();
+    }, { once: true });
+    parent.postMessage("ready", "*");
+  }
+</script>

@@ -36,5 +36,5 @@ test("demo: find the bug, hand back, check the fix", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Pass", exact: true }).nth(1)).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Pass", exact: true }).first().click();
   await page.getByRole("button", { name: "Hand back to agent" }).click();
-  await expect(page.getByRole("link", { name: "Install it on your machine" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start with your own GitHub repository" })).toBeVisible();
 });

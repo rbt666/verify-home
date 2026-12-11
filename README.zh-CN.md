@@ -13,18 +13,44 @@ Agent 把只有人能确认的几项整理成一张验收单发过来。你用�
   <img src="docs/images/checklist-phone.zh-CN.png" width="24%" alt="手机上的同一张验收单">
 </p>
 
-部署在你自己的机器上，界面支持中文和英文，可以接入 Claude Code、Codex，以及任何能运行 shell 命令的 Agent。
+可以接入 Claude Code、Codex，以及任何能运行 shell 命令的 Agent。界面支持中文和英文。
+
+## 两种用法
+
+| | 放在 GitHub 上 | 自己部署 |
+| --- | --- | --- |
+| 需要 | 一个 GitHub 账号 | 一台装了 Docker 的机器 |
+| 数据在哪 | 你自己的私有仓库 | 你自己的数据库和硬盘 |
+| 验收单、截图、结果 | 支持 | 支持 |
+| 网页预览 | 单个 `.html`，有仓库权限的人才能看 | `.html` 或整个静态网站，支持多个版本和公开链接 |
+| 文件分享、截图归档 | 不支持 | 支持 |
+
+拿不准就先用 GitHub。两种用法的界面和 Agent Skill 都一样。
 
 ## 能做什么
 
 - **验收单**：按失败后果分组。Agent 再发一轮时，没变的条目保留结果，变了的重新检查。
-- **网页预览**：把一个 HTML 或静态网站发布成链接，支持多个版本，换台设备也能打开。
-- **文件分享**：图片、视频、压缩包的临时下载链接。
-- **截图归档**：保存一次运行的步骤、截图和报告，可以生成只读分享链接。
+- **网页预览**：把 Agent 做的网页发布成链接，换台设备也能打开。
+- **文件分享**（自己部署）：图片、视频、压缩包的临时下载链接。
+- **截图归档**（自己部署）：保存一次运行的步骤、截图和报告，可以生成只读分享链接。
 
 Agent 跑在远程机器、你在别处时最有用。如果你就坐在同一台电脑前，让 Agent 在对话里列几条可能就够了。
 
-## 快速开始
+## 放在 GitHub 上
+
+1. 在 Agent 运行的机器上，先用 `gh auth login` 登录 [GitHub CLI](https://cli.github.com)，再执行：
+
+   ```bash
+   curl -fsSL https://rbt666.github.io/verify-home/agent/install.sh | sh -s -- https://rbt666.github.io/verify-home --github
+   ```
+
+   它会安装 Skill，并在你的账号下创建私有仓库 `verify-home-data`。想用别的仓库，在命令最后加上 `用户名/仓库名`。
+2. 打开命令输出的链接，用一个只能访问这个仓库的 GitHub 令牌连接浏览器，页面上有步骤。每个浏览器只需连接一次。
+3. 重新打开 Agent，对它说：“做完后用 verify-home 发一张验收单给我。”
+
+这是一个静态网页，背后没有服务器，浏览器直接和 GitHub 通信。令牌只存在你的浏览器里，只会发给 `api.github.com`。不想用别人托管的网页，可以 fork 本仓库，在 GitHub Pages 设置里把来源选为 GitHub Actions，然后把命令里的地址换成你自己的。
+
+## 自己部署
 
 需要 Docker 和 Docker Compose。
 
@@ -48,7 +74,7 @@ sh ~/.agents/skills/verify-home/scripts/verify-home.sh push examples/checklist.z
 
 新建项目、新建和作废 token 都在“Agent 接入”页面。
 
-## 从其他设备打开
+## 自己部署：从其他设备打开
 
 默认只有运行它的机器能打开。在 `docker-compose.yml` 旁边新建 `.env`，再运行一次 `docker compose up -d`：
 
@@ -63,7 +89,7 @@ VERIFY_HOME_BIND=127.0.0.1
 
 请先设好地址再接入 Agent，因为安装命令里包含这个地址。以后换了地址，新建一个 token 并执行新命令即可。
 
-## 日常维护
+## 自己部署：日常维护
 
 **更新**：`git pull && docker compose up -d --build`，启动时会自动升级数据库。然后在 Agent 运行的机器上更新 Skill：
 
@@ -83,6 +109,8 @@ docker compose exec verify-home bash deploy/reset-password.sh you@example.com
 
 ## 支持的文件
 
+下表适用于自己部署。放在 GitHub 上时，支持 10 MB 以内的 PNG、JPEG、WebP 截图和单个 `.html` 网页。
+
 | 类型 | 格式 | 大小上限 | 用在哪里 |
 | --- | --- | --- | --- |
 | 图片 | PNG、JPEG、WebP；文件上传还支持 GIF | 每张 10 MiB | 验收单、截图归档、文件上传 |
@@ -97,22 +125,28 @@ docker compose exec verify-home bash deploy/reset-password.sh you@example.com
 
 ```mermaid
 flowchart TD
-  A["Agent 所在机器<br/>Skill + 脚本"] -->|"推送验收单、读回结果"| W
-  U["你的浏览器<br/>手机或电脑"] -->|"验收、传截图"| W
-  subgraph D["Docker Compose"]
-    W["网页服务 Next.js<br/>唯一对外端口"] -->|"转发接口请求"| P["接口服务 Node.js"]
-    P --> DB[("PostgreSQL<br/>账号、验收单、结果")]
-    P --> F[("文件存储<br/>截图、附件、预览页")]
+  A["你的 Agent<br/>Skill + 脚本"]
+  U["你，用手机或电脑<br/>同一套验收界面"]
+  subgraph G["放在 GitHub 上"]
+    R[("你的私有仓库<br/>验收单、截图、结果")]
   end
+  subgraph S["自己部署"]
+    V["verify-home 服务<br/>Docker"] --> D[("你的数据库和硬盘")]
+  end
+  A <-->|"推送、读回结果"| R
+  A <-->|"推送、读回结果"| V
+  U <-->|"验收"| R
+  U <-->|"验收"| V
 ```
 
-人用邮箱和密码登录；Agent 用项目 token，可以随时作废。Skill 由你部署的服务直接提供，所以装到的版本和服务一致。
+两种用法只是数据放的地方不同。放在 GitHub 上时，Agent 用 GitHub CLI 的登录，你用自己的令牌。自己部署时，人用邮箱和密码登录，Agent 用项目 token，可以随时作废。服务内部的组成见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 目前的限制
 
-- 只有一个账号，还不能邀请成员。
+- 自己部署：只有一个账号，还不能邀请成员。
+- 放在 GitHub 上：交回之前，结果只存在当前浏览器里，所以请在同一台设备上验收完。截图删除后，仓库的历史记录里仍然有。
 - 没有消息通知，链接由 Agent 在回复里给你。
-- 拿到网页预览链接的人都能打开它，预览页面不能联网。详见[网页预览](docs/web-previews.md)。
+- 自己部署时，拿到网页预览链接的人都能打开它，预览页面不能联网。详见[网页预览](docs/web-previews.md)。
 
 ## 参与开发
 

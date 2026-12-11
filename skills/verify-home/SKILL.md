@@ -1,6 +1,6 @@
 ---
 name: verify-home
-description: Hand finished work to a human for acceptance through a verify-home server. Use when the user asks for a verification or acceptance checklist (验收单, 验收), wants to check finished work from a phone or another computer, asks to publish an HTML page or static site as a link, or says they have finished reviewing and the results should be read back.
+description: Hand finished work to a human for acceptance through verify-home. Use when the user asks for a verification or acceptance checklist (验收单, 验收), wants to check finished work from a phone or another computer, asks to publish an HTML page or static site as a link, or says they have finished reviewing and the results should be read back.
 ---
 
 # verify-home
@@ -8,6 +8,8 @@ description: Hand finished work to a human for acceptance through a verify-home 
 Send the user a short checklist of what only a human can confirm, then act on the results.
 
 Every command goes through `scripts/verify-home.sh` next to this file. Run it with `sh <skill directory>/scripts/verify-home.sh`. If it reports several configured projects, choose the one that matches this repository with `--project SLUG`; ask when it is unclear. Never print the token or copy it into the repository.
+
+Checklists live on a verify-home server or in a GitHub repository; `check` tells which. The commands are the same, and the differences are marked **GitHub** below.
 
 ## Create a checklist
 
@@ -33,7 +35,7 @@ If nothing is left after step 3, say so instead of inventing checks.
 
 ### Format
 
-Unknown properties are rejected.
+Unknown properties are rejected. **GitHub**: only the JSON syntax and the slug are checked when you push, so follow the format closely or the page cannot show the checklist.
 
 ```json
 {
@@ -82,7 +84,7 @@ When the user says they are done, run `feedback SLUG`.
 
 - `submittedAt: null` means the review has not been handed back. Tell the user, and do not change code based on it.
 - `counts` covers every item. `items` leaves out those that passed without a note, so a missing item is a pass.
-- Fix `failed` items first. Read their `note` and open the attached screenshots before asking for more. Screenshot links expire after a few minutes; run the command again for new ones.
+- Fix `failed` items first. Read their `note` and open the attached screenshots before asking for more. Screenshot links expire after a few minutes; run the command again for new ones. **GitHub**: screenshots have a `path` instead of a link. `screenshot PATH` downloads one and prints the local file.
 - `skipped` and `pending` are not passes. Report them separately.
 - `staleNote: true` means the note was written before the item last changed.
 
@@ -95,3 +97,5 @@ After fixing, push again with the **same `slug` and item `key`s**. Results of un
 `preview FILE TITLE` publishes one `.html` file or a `.zip` with `index.html` at its root, and returns `previewUrl` and `id`. To update the same link, pass the `id` as the third argument.
 
 Anyone with the link can open it, and it does not expire, so do not publish secrets. Use relative asset paths. Pages run in a sandbox without network requests, cookies or local storage, up to 20 MiB.
+
+**GitHub**: only a single `.html` file works, so put CSS, scripts and images inside it. Only people with access to the repository can open the link.

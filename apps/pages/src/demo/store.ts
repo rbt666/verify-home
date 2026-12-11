@@ -4,10 +4,10 @@ import type {
   ChecklistResult,
   ChecklistScreenshot,
   UpdateChecklistResultInput
-} from "../../web/src/features/checklist/types";
-import type { FetchLike } from "../../web/src/lib/api-client/client";
-import type { Locale } from "../../web/src/lib/locale";
-import { demoGroups } from "./demo-content";
+} from "../../../web/src/features/checklist/types";
+import type { FetchLike } from "../../../web/src/lib/api-client/client";
+import { translate, type Locale } from "../../../web/src/lib/locale";
+import { demoGroups } from "./content";
 
 interface ItemState {
   result: ChecklistResult;
@@ -73,20 +73,16 @@ export class DemoStore {
   }
 
   detail(): ChecklistDetail {
-    const zh = this.locale === "zh";
+    const pick = (zh: string, en: string) => (this.locale === "zh" ? zh : en);
     return {
       id: "demo",
       slug: "checkout",
-      title: zh ? "结账页：发布前验收" : "Checkout page: before release",
-      eyebrow: zh ? `第 ${this.round} 轮` : `Round ${this.round}`,
+      title: pick("结账页：发布前验收", "Checkout page: before release"),
+      eyebrow: pick(`第 ${this.round} 轮`, `Round ${this.round}`),
       lede:
         this.round === 1
-          ? zh
-            ? "测试都通过了。这三项需要你亲自看一眼。"
-            : "All tests pass. These three need a human."
-          : zh
-            ? "你说没通过的已经修好。其余结果都保留着，只看重新打开的就行。"
-            : "What you reported is fixed. Other results are kept, so only check what was reopened.",
+          ? pick("测试都通过了。这三项需要你亲自看一眼。", "All tests pass. These three need a human.")
+          : pick("你说没通过的已经修好。其余结果都保留着，只看重新打开的就行。", "What you reported is fixed. Other results are kept, so only check what was reopened."),
       status: "active",
       updatedAt: new Date().toISOString(),
       ...(this.submittedAt !== undefined ? { submittedAt: this.submittedAt } : {}),
@@ -177,7 +173,7 @@ export class DemoStore {
       ...(patch.status !== undefined ? { status: patch.status } : {}),
       ...(note !== undefined ? { note } : {}),
       staleNote: patch.note === undefined || patch.note === previousNote ? previous.staleNote : false,
-      lastEditedBy: this.locale === "zh" ? "你" : "you",
+      lastEditedBy: translate("你", "you"),
       version: previous.version + 1,
       updatedAt: new Date().toISOString()
     };

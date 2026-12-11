@@ -1,6 +1,6 @@
 import type { ChecklistField, ChecklistRisk } from "@verify-home/shared";
 
-import type { Locale } from "../../web/src/lib/locale";
+import type { Locale } from "../../../web/src/lib/locale";
 
 /** The item that covers the bug planted in the demo shop. */
 export const BUG_KEY = "double-click";

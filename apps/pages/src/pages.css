@@ -18,8 +18,9 @@
 .demo-bar__links {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 .demo-intro {
@@ -108,4 +109,113 @@
   .demo-shop iframe {
     height: 320px;
   }
+}
+
+.demo-intro .button {
+  margin-top: 14px;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.connect {
+  display: grid;
+  gap: 18px;
+  max-width: 680px;
+}
+
+.connect .demo-intro {
+  padding-bottom: 4px;
+}
+
+.connect h2,
+.problem-title {
+  margin: 0;
+  font-size: 17px;
+}
+
+.connect p,
+.problem-title + p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.connect-steps {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.connect-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.connect-field input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.command {
+  margin: 0;
+  padding: 12px;
+  border-radius: 6px;
+  background: #10171b;
+  color: #dce8eb;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: #a02525;
+}
+
+.warning {
+  margin: 6px 0 18px;
+  padding: 10px 14px;
+  border: 1px solid #d9a441;
+  border-radius: 6px;
+  background: #fff6e2;
+  color: #5e430b;
+  font-size: 14px;
+}
+
+.warning a {
+  text-decoration: underline;
+}
+
+.checklist-links {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist-links a {
+  display: block;
+  padding: 14px 16px;
+  font-weight: 700;
+}
+
+.preview iframe {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 120px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: #fff;
 }

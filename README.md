@@ -13,18 +13,44 @@ The agent sends a short checklist of what only a human can confirm. You go throu
   <img src="docs/images/checklist-phone.png" width="24%" alt="The same checklist on a phone">
 </p>
 
-It is self-hosted and works with Claude Code, Codex and any agent that can run a shell command. The interface is available in English and Chinese; checklists can be written in any language.
+It works with Claude Code, Codex and any agent that can run a shell command. The interface is available in English and Chinese; checklists can be written in any language.
+
+## Two ways to use it
+
+| | On GitHub | Self-hosted |
+| --- | --- | --- |
+| You need | A GitHub account | A machine with Docker |
+| Your data is in | Your own private repository | Your own database and disk |
+| Checklists, screenshots, results | Yes | Yes |
+| Page previews | One `.html` file, seen only by people with access to the repository | `.html` or a whole static site, with versions and a public link |
+| File sharing, screenshot archive | No | Yes |
+
+Start with GitHub if you are not sure. Both use the same interface and the same agent skill.
 
 ## What you get
 
 - **Checklists** grouped by what a failure would cost. When the agent sends another round, results of unchanged items are kept and changed items are reset.
-- **Page previews**: publish an HTML file or a static site as a link, with versions, so you can open it from another device.
-- **File sharing**: temporary download links for images, videos and archives.
-- **Screenshot archive**: the steps, screenshots and report of a run, with read-only share links.
+- **Page previews**: publish a page the agent made as a link, so you can open it from another device.
+- **File sharing** (self-hosted): temporary download links for images, videos and archives.
+- **Screenshot archive** (self-hosted): the steps, screenshots and report of a run, with read-only share links.
 
 It is most useful when the agent works on a remote machine and you are somewhere else. If you sit in front of the same computer, asking the agent to list things in the chat may be enough.
 
-## Quick start
+## Start on GitHub
+
+1. On the machine where your agent works, sign in to the [GitHub CLI](https://cli.github.com) with `gh auth login`, then run:
+
+   ```bash
+   curl -fsSL https://rbt666.github.io/verify-home/agent/install.sh | sh -s -- https://rbt666.github.io/verify-home --github
+   ```
+
+   It installs the skill and creates the private repository `verify-home-data` in your account. To use another repository, add `owner/name` at the end.
+2. Open the link it prints and connect your browser with a GitHub token that can access only that repository. The page walks you through it. Do this once in every browser you use.
+3. Restart your agent and tell it: *"When you're done, send me a checklist with verify-home."*
+
+The page is static: it has no server of its own, and your browser talks directly to GitHub. The token stays in your browser and is sent only to `api.github.com`. If you would rather not trust a page hosted by someone else, fork this repository, enable GitHub Pages with GitHub Actions as the source, and use your own address in the command.
+
+## Start self-hosted
 
 You need Docker with Compose.
 
@@ -48,7 +74,7 @@ sh ~/.agents/skills/verify-home/scripts/verify-home.sh push examples/checklist.e
 
 Add projects, create tokens and revoke them under **Agent access**.
 
-## Opening it from other devices
+## Opening a self-hosted server from other devices
 
 By default only the machine running it can open the site. Put a `.env` file next to `docker-compose.yml` and run `docker compose up -d` again:
 
@@ -63,7 +89,7 @@ Use a reverse proxy, Tailscale Serve or Cloudflare Tunnel for HTTPS. On a truste
 
 Set this up before connecting agents: the install command contains the address. If you change it later, create a new token and run the new command.
 
-## Running it
+## Running a self-hosted server
 
 **Update**: `git pull && docker compose up -d --build`. Database migrations run on start. Then update the skill on the machines your agents use:
 
@@ -83,6 +109,8 @@ docker compose exec verify-home bash deploy/reset-password.sh you@example.com
 
 ## Supported files
 
+For self-hosted servers. On GitHub, use PNG, JPEG or WebP screenshots up to 10 MB and single `.html` pages.
+
 | Type | Formats | Size limit | Where |
 | --- | --- | --- | --- |
 | Images | PNG, JPEG, WebP; GIF in file sharing only | 10 MiB each | Checklists, screenshot archive, file sharing |
@@ -97,22 +125,28 @@ A ZIP published as a page preview opens as a website. The same ZIP uploaded unde
 
 ```mermaid
 flowchart TD
-  A["Agent machine<br/>skill + shell script"] -->|"push checklist, read results"| W
-  U["Your browser<br/>phone or computer"] -->|"review, add screenshots"| W
-  subgraph D["Docker Compose"]
-    W["Web server, Next.js<br/>the only exposed port"] -->|"forwards API requests"| P["API server, Node.js"]
-    P --> DB[("PostgreSQL<br/>accounts, checklists, results")]
-    P --> F[("File storage<br/>screenshots, uploads, previews")]
+  A["Your agent<br/>skill + shell script"]
+  U["You, on a phone or computer<br/>the same checklist interface"]
+  subgraph G["On GitHub"]
+    R[("Your private repository<br/>checklists, screenshots, results")]
   end
+  subgraph S["Self-hosted"]
+    V["verify-home server<br/>Docker"] --> D[("Your database and disk")]
+  end
+  A <-->|"send checklist, read results"| R
+  A <-->|"send checklist, read results"| V
+  U <-->|"review"| R
+  U <-->|"review"| V
 ```
 
-People sign in with email and password. Agents use a project token that you can revoke at any time. The server hands out the skill itself, so the skill you install matches the version you run.
+Only the place where the data lives differs. On GitHub, the agent signs in with the GitHub CLI and you with your own token. On a server, you sign in with email and password, and agents use a project token that you can revoke at any time. The parts of the server are described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Limits
 
-- One account. Members cannot be invited yet.
+- Self-hosted: one account. Members cannot be invited yet.
+- On GitHub: results stay in the browser until you hand them back, so finish a review on the device where you started. Screenshots stay in the repository history after you delete them.
 - No notifications: the agent gives you the link in its reply.
-- Page previews are public to anyone with the link and run without network access. See [web previews](docs/web-previews.md) (Chinese).
+- Self-hosted page previews are public to anyone with the link and run without network access. See [web previews](docs/web-previews.md) (Chinese).
 
 ## Development
 

@@ -44,14 +44,15 @@ describe("LanguageSwitch", () => {
 
 describe("interface text", () => {
   it("never shows Chinese without an English counterpart", () => {
-    const root = join(process.cwd(), "src");
+    const roots = [join(process.cwd(), "src"), join(process.cwd(), "../pages/src")];
     const missing: string[] = [];
-    for (const file of readdirSync(root, { recursive: true, encoding: "utf8" })) {
-      if (!/\.tsx?$/u.test(file) || /\.test\./u.test(file) || file === join("lib", "i18n.tsx")) continue;
-      const source = ts.createSourceFile(file, readFileSync(join(root, file), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const files = roots.flatMap((root) => readdirSync(root, { recursive: true, encoding: "utf8" }).map((file) => join(root, file)));
+    for (const file of files) {
+      if (!/\.tsx?$/u.test(file) || /\.test\./u.test(file) || file.endsWith(join("lib", "i18n.tsx"))) continue;
+      const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
       const visit = (node: ts.Node): void => {
-        if (ts.isCallExpression(node) && ["t", "translate"].includes(node.expression.getText())) return;
-        if ((ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateExpression(node)) && /\p{Script=Han}/u.test(node.getText())) {
+        if (ts.isCallExpression(node) && ["t", "translate", "pick"].includes(node.expression.getText())) return;
+        if ((ts.isStringLiteralLike(node) || ts.isJsxText(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node)) && /\p{Script=Han}/u.test(node.getText())) {
           missing.push(`${file}: ${node.getText().trim()}`);
         }
         ts.forEachChild(node, visit);

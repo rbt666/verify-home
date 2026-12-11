@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { ChecklistItemResultStatus } from "@verify-home/shared";
 
@@ -15,6 +15,7 @@ import {
   updateChecklistResult,
   uploadChecklistScreenshot
 } from "../api";
+import { isApiError } from "../../../lib/api-client/errors";
 import { useChecklist } from "../hooks/use-checklist";
 import type {
   ChecklistDetail,
@@ -32,12 +33,15 @@ export function ChecklistPage({
   projectSlug,
   slug,
   client: providedClient,
-  showFeedbackUrl = true
+  handedBackNote,
+  renderError
 }: {
   readonly projectSlug: string;
   readonly slug: string;
   readonly client?: ApiClient;
-  readonly showFeedbackUrl?: boolean;
+  /** Shown after handing back instead of the feedback URL; null shows nothing. */
+  readonly handedBackNote?: ReactNode;
+  readonly renderError?: (error: unknown) => ReactNode;
 }) {
   const t = useT();
   const { client, state, reload, updateData } = useChecklist(
@@ -50,6 +54,9 @@ export function ChecklistPage({
     return <LoadingState message={t("正在加载验收单", "Loading checklist")} />;
   }
   if (state.status === "error") {
+    if (renderError !== undefined) {
+      return renderError(state.error);
+    }
     return <ErrorState title={t("验收单加载失败", "Could not load the checklist")} error={state.error} />;
   }
 
@@ -60,7 +67,7 @@ export function ChecklistPage({
       client={client}
       reload={reload}
       updateData={updateData}
-      showFeedbackUrl={showFeedbackUrl}
+      handedBackNote={handedBackNote}
     />
   );
 }
@@ -71,17 +78,17 @@ function LoadedChecklistPage({
   client,
   reload,
   updateData,
-  showFeedbackUrl
+  handedBackNote
 }: {
   readonly projectSlug: string;
   readonly detail: ChecklistDetail;
   readonly client: ApiClient;
   readonly reload: () => Promise<ChecklistDetail>;
   readonly updateData: (updater: (current: ChecklistDetail) => ChecklistDetail) => void;
-  readonly showFeedbackUrl: boolean;
+  readonly handedBackNote: ReactNode;
 }) {
   const t = useT();
-  const [handoffState, setHandoffState] = useState<"idle" | "submitting" | "ready" | "error">(
+  const [handoffState, setHandoffState] = useState<"idle" | "submitting" | "ready" | "conflict" | "error">(
     detail.submittedAt ? "ready" : "idle"
   );
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
@@ -155,7 +162,12 @@ function LoadedChecklistPage({
       const response = await submitChecklist(client, projectSlug, detail.slug);
       updateData((current) => ({ ...current, submittedAt: response.submittedAt }));
       setHandoffState("ready");
-    } catch {
+    } catch (error) {
+      if (isApiError(error) && error.status === 409) {
+        await reload().catch(() => undefined);
+        setHandoffState("conflict");
+        return;
+      }
       setHandoffState("error");
     }
   }
@@ -244,11 +256,12 @@ function LoadedChecklistPage({
             {handoffState === "submitting" ? t("正在交接…", "Handing back…") : t("交给 agent", "Hand back to agent")}
           </button>
         </div>
-        {handoffState === "ready" && showFeedbackUrl ? (
+        {handoffState === "ready" && handedBackNote !== null ? (
           <p className={styles.feedbackAddress}>
-            {t("Feedback 地址：", "Feedback URL: ")}<code>{feedbackUrl}</code>
+            {handedBackNote ?? <>{t("Feedback 地址：", "Feedback URL: ")}<code>{feedbackUrl}</code></>}
           </p>
         ) : null}
+        {handoffState === "conflict" ? <p className={styles.errorText}>{t("验收单刚刚更新，已显示最新内容。请看一下再交接。", "The checklist just changed and now shows the latest version. Check it, then hand back again.")}</p> : null}
         {handoffState === "error" ? <p className={styles.errorText}>{t("提交失败，请重试。", "Could not hand back. Try again.")}</p> : null}
       </footer>
     </main>

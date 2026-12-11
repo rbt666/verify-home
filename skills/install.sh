@@ -2,6 +2,8 @@
 # Installs the verify-home skill for coding agents, from a verify-home server:
 #   curl -fsSL https://your-server/agent/install.sh | sh -s -- https://your-server [project]
 # With a project, it also checks that the stored credentials work.
+# Without a server, keep checklists in a GitHub repository instead:
+#   curl -fsSL https://rbt666.github.io/verify-home/agent/install.sh | sh -s -- https://rbt666.github.io/verify-home --github [owner/repo]
 set -eu
 
 main() {
@@ -25,7 +27,9 @@ main() {
     install_to "$HOME/.claude/skills"
   fi
 
-  if [ -n "${2:-}" ]; then
+  if [ "${2:-}" = "--github" ]; then
+    VERIFY_HOME_PAGE_URL=$server sh "$HOME/.agents/skills/verify-home/scripts/verify-home.sh" connect-github ${3:+"$3"}
+  elif [ -n "${2:-}" ]; then
     sh "$HOME/.agents/skills/verify-home/scripts/verify-home.sh" --project "$2" check
   fi
 }
