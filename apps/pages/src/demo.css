@@ -1,0 +1,111 @@
+.demo {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 0 20px 32px;
+}
+
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+}
+
+.demo-bar__name {
+  font-weight: 800;
+}
+
+.demo-bar__links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.demo-intro {
+  max-width: 760px;
+  padding: 18px 0 26px;
+}
+
+.demo-intro h1 {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 4vw, 34px);
+  line-height: 1.2;
+}
+
+.demo-intro p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.demo-columns {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  scroll-margin-top: 12px;
+}
+
+.demo-columns > *,
+.demo-agent {
+  min-width: 0;
+}
+
+.demo-shop {
+  position: sticky;
+  top: 16px;
+}
+
+.demo-shop h2,
+.demo-agent h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.demo-shop iframe {
+  display: block;
+  width: 100%;
+  height: 380px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+/* Leaves room for the panel that follows instead of the app's bottom margin. */
+.demo-checklist > main {
+  padding-bottom: 18px;
+}
+
+.demo-agent pre {
+  max-height: 340px;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  border-radius: 6px;
+  background: #10171b;
+  color: #dce8eb;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.demo-footer {
+  margin-top: 28px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 920px) {
+  .demo-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .demo-shop {
+    position: static;
+  }
+
+  .demo-shop iframe {
+    height: 320px;
+  }
+}

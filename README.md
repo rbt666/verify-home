@@ -4,6 +4,8 @@
 
 Your coding agent says it's done. verify-home is where you check.
 
+**[Try it in your browser →](https://rbt666.github.io/verify-home/)** 30 seconds, nothing to install.
+
 The agent sends a short checklist of what only a human can confirm. You go through it on your phone or any browser, attach screenshots where something is wrong, and hand it back. The agent reads the results and fixes what failed.
 
 <p>

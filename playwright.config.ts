@@ -8,10 +8,17 @@ export default defineConfig({
   ...(process.env.VERIFY_SETUP_URL
     ? {}
     : {
-        webServer: {
-          command: "pnpm --filter @verify-home/api exec tsx ../../tests/e2e/server.ts",
-          url: "http://127.0.0.1:4088/health",
-          reuseExistingServer: false
-        }
+        webServer: [
+          {
+            command: "pnpm --filter @verify-home/api exec tsx ../../tests/e2e/server.ts",
+            url: "http://127.0.0.1:4088/health",
+            reuseExistingServer: false
+          },
+          {
+            command: "pnpm --filter @verify-home/pages preview",
+            url: "http://127.0.0.1:4089/",
+            reuseExistingServer: false
+          }
+        ]
       })
 });

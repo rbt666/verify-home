@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { ChecklistItemResultStatus } from "@verify-home/shared";
 
@@ -31,11 +31,13 @@ import { currentLocale, translate } from "../../../lib/locale";
 export function ChecklistPage({
   projectSlug,
   slug,
-  client: providedClient
+  client: providedClient,
+  showFeedbackUrl = true
 }: {
   readonly projectSlug: string;
   readonly slug: string;
   readonly client?: ApiClient;
+  readonly showFeedbackUrl?: boolean;
 }) {
   const t = useT();
   const { client, state, reload, updateData } = useChecklist(
@@ -58,6 +60,7 @@ export function ChecklistPage({
       client={client}
       reload={reload}
       updateData={updateData}
+      showFeedbackUrl={showFeedbackUrl}
     />
   );
 }
@@ -67,13 +70,15 @@ function LoadedChecklistPage({
   detail,
   client,
   reload,
-  updateData
+  updateData,
+  showFeedbackUrl
 }: {
   readonly projectSlug: string;
   readonly detail: ChecklistDetail;
   readonly client: ApiClient;
   readonly reload: () => Promise<ChecklistDetail>;
   readonly updateData: (updater: (current: ChecklistDetail) => ChecklistDetail) => void;
+  readonly showFeedbackUrl: boolean;
 }) {
   const t = useT();
   const [handoffState, setHandoffState] = useState<"idle" | "submitting" | "ready" | "error">(
@@ -83,6 +88,17 @@ function LoadedChecklistPage({
   const items = useMemo(
     () => detail.groups.flatMap((group) => group.items),
     [detail.groups]
+  );
+  const unsavedNotes = useRef(new Map<string, () => Promise<boolean>>());
+  const trackUnsavedNote = useCallback(
+    (itemId: string, flush: (() => Promise<boolean>) | undefined) => {
+      if (flush === undefined) {
+        unsavedNotes.current.delete(itemId);
+      } else {
+        unsavedNotes.current.set(itemId, flush);
+      }
+    },
+    []
   );
   const counts = countStatuses(items);
   const feedbackPath = checklistFeedbackPath(projectSlug, detail.slug);
@@ -129,6 +145,13 @@ function LoadedChecklistPage({
   async function handoff(): Promise<void> {
     setHandoffState("submitting");
     try {
+      // 备注有输入停顿才保存；交接后才到的保存会让这次交接作废，所以先存完。
+      const saved = await Promise.all([...unsavedNotes.current.values()].map((flush) => flush()));
+      if (saved.includes(false)) {
+        setHandoffState("error");
+        return;
+      }
+      setHandoffState("submitting");
       const response = await submitChecklist(client, projectSlug, detail.slug);
       updateData((current) => ({ ...current, submittedAt: response.submittedAt }));
       setHandoffState("ready");
@@ -191,6 +214,7 @@ function LoadedChecklistPage({
                   compact={group.layout === "compact"}
                   onSave={saveResult}
                   onConflict={refreshAfterConflict}
+                  onUnsavedNote={trackUnsavedNote}
                   onUpload={upload}
                   onDeleteScreenshot={removeScreenshot}
                 />
@@ -220,7 +244,7 @@ function LoadedChecklistPage({
             {handoffState === "submitting" ? t("正在交接…", "Handing back…") : t("交给 agent", "Hand back to agent")}
           </button>
         </div>
-        {handoffState === "ready" ? (
+        {handoffState === "ready" && showFeedbackUrl ? (
           <p className={styles.feedbackAddress}>
             {t("Feedback 地址：", "Feedback URL: ")}<code>{feedbackUrl}</code>
           </p>

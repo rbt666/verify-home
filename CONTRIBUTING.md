@@ -36,6 +36,7 @@ VERIFY_SETUP_URL='<setup link from the log>' pnpm exec playwright test first-run
 | --- | --- |
 | `apps/api` | Node.js API |
 | `apps/web` | Next.js interface |
+| `apps/pages` | Static demo on GitHub Pages, reuses the checklist interface from `apps/web` |
 | `apps/worker` | Placeholder for background jobs, unused |
 | `packages/shared` | Schemas, enums and error codes |
 | `packages/database` | Prisma schema and migrations |

@@ -25,6 +25,8 @@ export interface ChecklistItemCardProps {
     input: UpdateChecklistResultInput
   ) => Promise<ChecklistResult>;
   readonly onConflict: () => Promise<unknown>;
+  /** Reports how to save a note that is still waiting for the typing pause, or undefined once it is saved. */
+  readonly onUnsavedNote?: (itemId: string, flush: (() => Promise<boolean>) | undefined) => void;
   readonly onUpload: (itemId: string, file: File) => Promise<ChecklistScreenshot>;
   readonly onDeleteScreenshot: (itemId: string, assetId: string) => Promise<void>;
 }
@@ -34,6 +36,7 @@ export function ChecklistItemCard({
   compact = false,
   onSave,
   onConflict,
+  onUnsavedNote,
   onUpload,
   onDeleteScreenshot
 }: ChecklistItemCardProps) {
@@ -66,12 +69,13 @@ export function ChecklistItemCard({
     []
   );
 
-  async function save(patch: Omit<UpdateChecklistResultInput, "version">): Promise<void> {
+  async function save(patch: Omit<UpdateChecklistResultInput, "version">): Promise<boolean> {
     setSaveState("saving");
     try {
       const result = await onSave(item.id, { version: version.current, ...patch });
       version.current = result.version;
       setSaveState("saved");
+      return true;
     } catch (error) {
       if (isApiError(error) && error.status === 409) {
         try {
@@ -80,29 +84,35 @@ export function ChecklistItemCard({
         } catch {
           setSaveState("error");
         }
-        return;
+        return false;
       }
       setSaveState("error");
+      return false;
     }
+  }
+
+  function cancelScheduledSave(): void {
+    if (timer.current !== undefined) {
+      clearTimeout(timer.current);
+      timer.current = undefined;
+    }
+    onUnsavedNote?.(item.id, undefined);
   }
 
   function scheduleNoteSave(value: string): void {
     setNote(value);
     setSaveState("idle");
-    if (timer.current !== undefined) {
-      clearTimeout(timer.current);
-    }
-    timer.current = setTimeout(() => {
-      timer.current = undefined;
-      void save({ note: value });
-    }, 800);
+    cancelScheduledSave();
+    const flush = () => {
+      cancelScheduledSave();
+      return save({ note: value });
+    };
+    timer.current = setTimeout(() => void flush(), 800);
+    onUnsavedNote?.(item.id, flush);
   }
 
   function selectStatus(status: ResultStatus): void {
-    if (timer.current !== undefined) {
-      clearTimeout(timer.current);
-      timer.current = undefined;
-    }
+    cancelScheduledSave();
     void save({ status, note });
   }
 
