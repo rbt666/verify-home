@@ -15,30 +15,6 @@ The agent sends a short checklist of what only a human can confirm. You go throu
 
 It works with Claude Code, Codex and any agent that can run a shell command. The interface is available in English and Chinese; checklists can be written in any language.
 
-## Two ways to use it
-
-| | On GitHub | Self-hosted |
-| --- | --- | --- |
-| You need | A GitHub account, and devices that can reach GitHub | A machine with Docker |
-| Your data is in | Your own private repository | Your own database and disk |
-| Checklists, screenshots, results | Yes | Yes |
-| Page previews | One `.html` file, seen only by people with access to the repository | `.html` or a whole static site, with versions and a public link |
-| File sharing, screenshot archive | No | Yes |
-
-Start with GitHub if you are not sure: if your phone or computer can reach GitHub, the whole flow works. Where GitHub is blocked or unreliable, self-host instead. Both use the same interface and the same agent skill.
-
-## Two ways to use it
-
-| | On GitHub | Self-hosted |
-| --- | --- | --- |
-| You need | A GitHub account, and devices that can reach GitHub | A machine with Docker |
-| Your data is in | Your own private repository | Your own database and disk |
-| Checklists, screenshots, results | Yes | Yes |
-| Page previews | One `.html` file, seen only by people with access to the repository | `.html` or a whole static site, with versions and a public link |
-| File sharing, screenshot archive | No | Yes |
-
-Start with GitHub if you are not sure: if your phone or computer can reach GitHub, the whole flow works. Where GitHub is blocked or unreliable, self-host instead. Both use the same interface and the same agent skill.
-
 ## What it solves
 
 When the agent works on a remote machine and you are somewhere else:
@@ -72,15 +48,6 @@ What it is not: a test runner (it covers what tests cannot), a notification serv
 | File sharing, screenshot archive | No | Yes |
 
 Start with GitHub if you are not sure: if your phone or computer can reach GitHub, the whole flow works. Where GitHub is blocked or unreliable, self-host instead. Both use the same interface and the same agent skill.
-
-## What you get
-
-- **Checklists** grouped by what a failure would cost. When the agent sends another round, results of unchanged items are kept and changed items are reset.
-- **Page previews**: publish a page the agent made as a link, so you can open it from another device.
-- **File sharing** (self-hosted): temporary download links for images, videos and archives.
-- **Screenshot archive** (self-hosted): the steps, screenshots and report of a run, with read-only share links.
-
-It is most useful when the agent works on a remote machine and you are somewhere else. If you sit in front of the same computer, asking the agent to list things in the chat may be enough.
 
 ## Start on GitHub
 
