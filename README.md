@@ -27,6 +27,52 @@ It works with Claude Code, Codex and any agent that can run a shell command. The
 
 Start with GitHub if you are not sure: if your phone or computer can reach GitHub, the whole flow works. Where GitHub is blocked or unreliable, self-host instead. Both use the same interface and the same agent skill.
 
+## Two ways to use it
+
+| | On GitHub | Self-hosted |
+| --- | --- | --- |
+| You need | A GitHub account, and devices that can reach GitHub | A machine with Docker |
+| Your data is in | Your own private repository | Your own database and disk |
+| Checklists, screenshots, results | Yes | Yes |
+| Page previews | One `.html` file, seen only by people with access to the repository | `.html` or a whole static site, with versions and a public link |
+| File sharing, screenshot archive | No | Yes |
+
+Start with GitHub if you are not sure: if your phone or computer can reach GitHub, the whole flow works. Where GitHub is blocked or unreliable, self-host instead. Both use the same interface and the same agent skill.
+
+## What it solves
+
+When the agent works on a remote machine and you are somewhere else:
+
+- **Where its work goes.** Pages it built become links you can open on your phone. Screenshots, notes and results stay in one place, your repository or your server, instead of scattered across chat logs.
+- **Only what needs a human.** The agent drops what its tests already prove and what anyone would notice at once, and sorts the rest by what a failure would cost. You get a few minutes of checking, not a long list.
+- **Feedback the agent can read.** Results come back in a fixed format, with notes and screenshots, so you never paste problems into the chat.
+- **No repeated checks.** When the agent sends another round, results of unchanged items are kept and only changed items are checked again.
+- **No waiting on each other.** The agent sends the checklist and stops. You check when you have time, then tell it you are done.
+- **A record.** Who decided what, when, and with which screenshots, kept for every round.
+
+If you sit in front of the same computer as the agent, asking it to list things in the chat may be enough.
+
+What it is not: a test runner (it covers what tests cannot), a notification service (the agent gives you the link), or a bug tracker for a team.
+
+### Features
+
+- **Checklists** grouped by what a failure would cost, with screenshots and notes.
+- **Page previews**: publish a page the agent made as a link.
+- **File sharing** (self-hosted): temporary download links for images, videos and archives.
+- **Screenshot archive** (self-hosted): the steps, screenshots and report of a run, with read-only share links.
+
+## Two ways to use it
+
+| | On GitHub | Self-hosted |
+| --- | --- | --- |
+| You need | A GitHub account, and devices that can reach GitHub | A machine with Docker |
+| Your data is in | Your own private repository | Your own database and disk |
+| Checklists, screenshots, results | Yes | Yes |
+| Page previews | One `.html` file, seen only by people with access to the repository | `.html` or a whole static site, with versions and a public link |
+| File sharing, screenshot archive | No | Yes |
+
+Start with GitHub if you are not sure: if your phone or computer can reach GitHub, the whole flow works. Where GitHub is blocked or unreliable, self-host instead. Both use the same interface and the same agent skill.
+
 ## What you get
 
 - **Checklists** grouped by what a failure would cost. When the agent sends another round, results of unchanged items are kept and changed items are reset.
