@@ -20,7 +20,7 @@ Checklists live on a verify-home server or in a GitHub repository; `check` tells
    - `calm`: visuals, wording, accessibility.
 3. Drop what deterministic tests already prove and what anyone would notice at once in normal use. Keep what depends on real services, devices, browsers, existing data or human eyes.
 4. Write the remaining items to a temporary JSON file outside the repository and run `push FILE.json`.
-5. Give the user the returned `checklistUrl` with one sentence on what needs their attention, then end your turn. Do not poll.
+5. Give the user the returned `checklistUrl` with one sentence on what needs their attention, then end your turn. Do not poll. **GitHub**: if the output says `"publicRepository": true`, mention that anyone can read the checklist, notes and screenshots.
 
 If nothing is left after step 3, say so instead of inventing checks.
 
@@ -98,4 +98,4 @@ After fixing, push again with the **same `slug` and item `key`s**. Results of un
 
 Anyone with the link can open it, and it does not expire, so do not publish secrets. Use relative asset paths. Pages run in a sandbox without network requests, cookies or local storage, up to 20 MiB.
 
-**GitHub**: only a single `.html` file works, so put CSS, scripts and images inside it. Only people with access to the repository can open the link.
+**GitHub**: only a single `.html` file works, so put CSS, scripts and images inside it. The page lives in the repository: with `"publicRepository": false` only people with access to it can open the link, with `true` anyone can read it on GitHub.

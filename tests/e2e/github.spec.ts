@@ -31,7 +31,7 @@ test("GitHub mode: install, push, connect, review, read the feedback, second rou
       file,
       JSON.stringify({ slug, title: "端到端“测试”", requirementKey: "E2E", groups: [{ key: "g", title: "组", risk: "crit", items: [item("login", loginText), item("logout", "退出")] }] }, null, 2)
     );
-    return JSON.parse(cli("push", file)) as { checklistUrl: string };
+    return JSON.parse(cli("push", file)) as { checklistUrl: string; publicRepository: boolean };
   };
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(error.message));
@@ -44,8 +44,9 @@ test("GitHub mode: install, push, connect, review, read the feedback, second rou
     await page.goto(`${site}/#/connect`);
     const command = await page.locator("pre").innerText();
     expect(run("sh", "-c", `${command} ${repository}`)).toContain(`uses https://github.com/${repository}`);
-    const { checklistUrl } = push("登录");
+    const { checklistUrl, publicRepository } = push("登录");
     expect(checklistUrl).toBe(`${site}/#/${repository}/${slug}`);
+    expect(typeof publicRepository).toBe("boolean");
 
     await page.goto(checklistUrl);
     await expect(page.getByLabel("仓库")).toHaveValue(repository!);

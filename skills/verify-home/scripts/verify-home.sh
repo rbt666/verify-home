@@ -16,7 +16,8 @@ Usage: verify-home.sh [--project SLUG] COMMAND
                                  private one if it does not exist
 
 Configuration comes from ~/.config/verify-home/<project>.env, or from the
-environment: VERIFY_HOME_API_BASE_URL, VERIFY_HOME_PROJECT, VERIFY_HOME_API_TOKEN.
+environment: VERIFY_HOME_API_BASE_URL, VERIFY_HOME_PROJECT, VERIFY_HOME_API_TOKEN,
+or VERIFY_HOME_GITHUB_REPO for a GitHub repository.
 TXT
   exit 2
 }
@@ -40,6 +41,15 @@ shift
 config_dir=$HOME/.config/verify-home
 
 load_config() {
+  if [ -n "${VERIFY_HOME_GITHUB_REPO:-}" ]; then
+    repo=$VERIFY_HOME_GITHUB_REPO
+    project=${project:-github}
+    page_url=${VERIFY_HOME_PAGE_URL:-https://rbt666.github.io/verify-home}
+    page_url=${page_url%/}
+    check_repo
+    use_github
+    return
+  fi
   if [ -z "$project" ]; then
     set -- "$config_dir"/*.env
     [ -e "$1" ] || fail "not configured. Open the 'Agent 接入 / Agent access' page of your verify-home server and run the command shown there."
@@ -132,13 +142,15 @@ json_value() {
 # Looks up the newest commit. With a file, GitHub also checks that it is valid JSON.
 find_head() {
   {
-    printf '{"query":"query{repository(owner:\\"%s\\",name:\\"%s\\"){defaultBranchRef{name target{oid}}}}","variables":{"file":' "${repo%/*}" "${repo#*/}"
+    printf '{"query":"query{repository(owner:\\"%s\\",name:\\"%s\\"){isPrivate defaultBranchRef{name target{oid}}}}","variables":{"file":' "${repo%/*}" "${repo#*/}"
     if [ $# -eq 1 ]; then cat "$1"; else printf 'null'; fi
     printf '}}'
   } >"$work/head.json"
   graphql "$work/head.json"
   branch=$(json_value name)
   head=$(json_value oid)
+  public=false
+  case $answer in *'"isPrivate":false'*) public=true ;; esac
   [ -n "$head" ] || fail "$repo is empty. Run connect-github $repo once."
 }
 
@@ -176,7 +188,7 @@ github_push() {
   # Replaces the results of the previous round until the user hands back again.
   printf '{"slug":"%s","submittedAt":null,"pushedAt":"%s"}\n' "$slug" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$work/feedback.json"
   commit "Send checklist $slug" "checklists/$slug/checklist.json" "$1" "checklists/$slug/feedback.json" "$work/feedback.json"
-  printf '{"slug":"%s","checklistUrl":"%s/#/%s/%s"}\n' "$slug" "$page_url" "$repo" "$slug"
+  printf '{"slug":"%s","checklistUrl":"%s/#/%s/%s","publicRepository":%s}\n' "$slug" "$page_url" "$repo" "$slug" "$public"
 }
 
 github_preview() {
@@ -189,7 +201,7 @@ github_preview() {
   make_workdir
   find_head
   commit "Publish $2" "previews/$id.html" "$1"
-  printf '{"id":"%s","previewUrl":"%s/#/%s/preview/%s"}\n' "$id" "$page_url" "$repo" "$id"
+  printf '{"id":"%s","previewUrl":"%s/#/%s/preview/%s","publicRepository":%s}\n' "$id" "$page_url" "$repo" "$id" "$public"
 }
 
 connect_github() {
