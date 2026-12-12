@@ -19,13 +19,13 @@ It works with Claude Code, Codex and any agent that can run a shell command. The
 
 | | On GitHub | Self-hosted |
 | --- | --- | --- |
-| You need | A GitHub account | A machine with Docker |
+| You need | A GitHub account, and devices that can reach GitHub | A machine with Docker |
 | Your data is in | Your own private repository | Your own database and disk |
 | Checklists, screenshots, results | Yes | Yes |
 | Page previews | One `.html` file, seen only by people with access to the repository | `.html` or a whole static site, with versions and a public link |
 | File sharing, screenshot archive | No | Yes |
 
-Start with GitHub if you are not sure. Both use the same interface and the same agent skill.
+Start with GitHub if you are not sure: if your phone or computer can reach GitHub, the whole flow works. Where GitHub is blocked or unreliable, self-host instead. Both use the same interface and the same agent skill.
 
 ## What you get
 

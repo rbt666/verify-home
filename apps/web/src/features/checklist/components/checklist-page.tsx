@@ -240,8 +240,17 @@ function LoadedChecklistPage({
 
       <footer className={styles.handoff}>
         <div>
-          <strong>{counts.pending === 0 ? t("本轮已全部标记", "Everything is marked") : t(`还有 ${counts.pending} 项未标记`, `${counts.pending} left to check`)}</strong>
-          <span>{t("提交后 agent 才会把这一轮结果视为可处理反馈。", "The agent acts on the results only after you hand them back.")}</span>
+          {detail.submittedAt ? (
+            <>
+              <strong>{t("已交给 agent", "Handed back to the agent")}</strong>
+              <span>{t("再改任何结果，都要重新交接一次。", "If you change anything, hand it back again.")}</span>
+            </>
+          ) : (
+            <>
+              <strong>{counts.pending === 0 ? t("本轮已全部标记", "Everything is marked") : t(`还有 ${counts.pending} 项未标记`, `${counts.pending} left to check`)}</strong>
+              <span>{t("提交后 agent 才会把这一轮结果视为可处理反馈。", "The agent acts on the results only after you hand them back.")}</span>
+            </>
+          )}
         </div>
         <div className={styles.handoffActions}>
           <button type="button" className="button" onClick={() => void copyResults()}>
@@ -253,7 +262,7 @@ function LoadedChecklistPage({
             disabled={handoffState === "submitting"}
             onClick={() => void handoff()}
           >
-            {handoffState === "submitting" ? t("正在交接…", "Handing back…") : t("交给 agent", "Hand back to agent")}
+            {handoffState === "submitting" ? t("正在交接…", "Handing back…") : detail.submittedAt ? t("再次交接", "Hand back again") : t("交给 agent", "Hand back to agent")}
           </button>
         </div>
         {handoffState === "ready" && handedBackNote !== null ? (
