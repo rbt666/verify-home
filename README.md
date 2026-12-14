@@ -2,11 +2,17 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Your coding agent says it's done. verify-home is where you check.
+**Your coding agent works on a remote server. Review its work from your phone, wherever you are.**
+
+Your agent sends a page preview and a short checklist of what needs your input. Open the link, skim the list, and tick off each item. If something looks wrong, add a screenshot or a note. Hand the checklist back so the agent can make fixes and send another round for review.
+
+**Need to send your agent a file?** On a self-hosted site, upload a screenshot, screen recording, or archive in your browser and send the agent a temporary download link.
+
+**Self-host with one Docker Compose command.** Your review site also lets you browse screenshots and reports the agent uploads from each run.
+
+**Prefer to skip deployment? Use GitHub.** Keep checklists, screenshots, and results in your own private repository.
 
 **[Try it in your browser →](https://rbt666.github.io/verify-home/)** 30 seconds, nothing to install.
-
-The agent sends a short checklist of what only a human can confirm. You go through it on your phone or any browser, attach screenshots where something is wrong, and hand it back. The agent reads the results and fixes what failed.
 
 <p>
   <img src="docs/images/checklist.png" width="70%" alt="A checklist on a desktop browser: each item lists the action, the expected result and what to report on failure">
