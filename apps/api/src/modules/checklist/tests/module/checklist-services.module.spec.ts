@@ -225,17 +225,29 @@ describe("ChecklistModule services", () => {
     });
   });
 
+  it("cannot hand back a newer round from a stale page even with identical content", async () => {
+    const context = newContext();
+    const push = () => context.importService.importChecklist({ actor: actor(), payload: checklistPayload() });
+    const read = () => context.checklists.findDetailByProjectAndSlug("project-1", "release-check");
+    await push();
+    const first = await read();
+    await push();
+    expect((await read())!.roundId).not.toBe(first!.roundId);
+    await expect(context.checklistService.submit(
+      "project-1", "release-check", { userId: "reviewer-1" }, first!.roundId
+    )).rejects.toMatchObject({ code: ChecklistErrorCode.VersionConflict });
+    expect(await read()).not.toHaveProperty("submittedAt");
+  });
+
   it("runs result updates and submission clearing through the transaction port", async () => {
     const context = newContext();
     await context.importService.importChecklist({ actor: actor(), payload: checklistPayload() });
-    await context.checklistService.submit("project-1", "release-check", {
-      userId: "reviewer-1"
-    });
     const detail = await context.checklists.findDetailByProjectAndSlug(
       "project-1",
       "release-check"
     );
     const itemId = detail!.groups[0]!.items[0]!.id;
+    await context.checklistService.submit("project-1", "release-check", { userId: "reviewer-1" }, detail!.roundId);
 
     await context.checklistService.updateResult({
       itemId,
@@ -271,15 +283,13 @@ describe("ChecklistModule services", () => {
   it("runs screenshot uploads and submission clearing through the transaction port", async () => {
     const context = newContext();
     await context.importService.importChecklist({ actor: actor(), payload: checklistPayload() });
-    await context.checklistService.submit("project-1", "release-check", {
-      userId: "reviewer-1"
-    });
     const detail = await context.checklists.findDetailByProjectAndSlug(
       "project-1",
       "release-check"
     );
     const itemId = detail!.groups[0]!.items[0]!.id;
 
+    await context.checklistService.submit("project-1", "release-check", { userId: "reviewer-1" }, detail!.roundId);
     const screenshot = await context.checklistService.uploadScreenshot({
       itemId,
       viewer: { userId: "reviewer-1" },

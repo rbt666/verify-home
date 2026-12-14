@@ -178,6 +178,7 @@ export function serializeChecklistDetail(
 
   return {
     id: checklist.id,
+    roundId: checklist.roundId,
     slug: checklist.slug,
     title: checklist.title,
     ...(checklist.eyebrow !== undefined ? { eyebrow: checklist.eyebrow } : {}),

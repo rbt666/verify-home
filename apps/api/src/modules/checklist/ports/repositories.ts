@@ -57,7 +57,7 @@ export interface ChecklistRepository {
   updateResult(input: UpdateResultInput): Promise<ChecklistItemResult | null>;
   findResultByItemId(itemId: string): Promise<ChecklistItemResult | null>;
   findChecklistIdByResultId(resultId: string): Promise<string | null>;
-  markSubmitted(checklistId: string, userId: string, now: Date): Promise<void>;
+  markSubmitted(checklistId: string, roundId: string, userId: string, now: Date): Promise<boolean>;
   /** 结果或结构变化后，「已跑完」不再成立。 */
   clearSubmission(checklistId: string, now: Date): Promise<void>;
 }

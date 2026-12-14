@@ -6,6 +6,7 @@ import type {
 } from "@verify-home/shared";
 
 export interface Checklist {
+  readonly roundId: string;
   readonly id: string;
   readonly projectId: string;
   readonly requirementId: string;

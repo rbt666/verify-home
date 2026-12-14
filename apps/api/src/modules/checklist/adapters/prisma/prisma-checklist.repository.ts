@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   ChecklistItemResultStatus,
   ChecklistStatus,
@@ -148,6 +149,7 @@ export class PrismaChecklistRepository implements ChecklistRepository {
       })) as { id: string } | null;
 
       const checklistData = {
+        roundId: randomUUID(),
         requirementId: input.requirementId,
         title: input.payload.title,
         eyebrow: input.payload.eyebrow ?? null,
@@ -393,13 +395,16 @@ export class PrismaChecklistRepository implements ChecklistRepository {
 
   public async markSubmitted(
     checklistId: string,
+    roundId: string,
     userId: string,
     now: Date
-  ): Promise<void> {
-    await this.prisma.checklist.update({
-      where: { id: checklistId },
+  ): Promise<boolean> {
+    // A push can replace a round after the permission check. Compare at write time.
+    const { count } = await this.prisma.checklist.updateMany({
+      where: { id: checklistId, roundId },
       data: { submittedAt: now, submittedByUserId: userId, updatedAt: now }
     });
+    return count === 1;
   }
 
   public async clearSubmission(checklistId: string, now: Date): Promise<void> {
@@ -441,6 +446,7 @@ function toChecklistDetail(record: Record<string, unknown>): ChecklistDetail {
 
   return {
     id: record.id as string,
+    roundId: record.roundId as string,
     projectId: record.projectId as string,
     requirementId: record.requirementId as string,
     slug: record.slug as string,

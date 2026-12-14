@@ -6,6 +6,7 @@ import { ChecklistPage } from "./checklist-page";
 
 it("saves a note that was just typed before handing back", async () => {
   const now = "2026-01-01T00:00:00.000Z";
+  const roundId = "0e549647-011f-4250-b34a-5bfd59e9751a";
   const calls: string[] = [];
   const client = createApiClient({
     baseUrl: "https://api.example.test",
@@ -16,11 +17,12 @@ it("saves a note that was just typed before handing back", async () => {
         return Response.json({ status: "pending", note, staleNote: false, version: 1, updatedAt: now });
       }
       if (init?.method === "POST") {
+        expect(JSON.parse(String(init.body))).toEqual({ roundId });
         calls.push("submit");
         return Response.json({ submittedAt: now });
       }
       return Response.json({
-        id: "c", slug: "release", title: "发布", status: "active", updatedAt: now,
+        id: "c", roundId, slug: "release", title: "发布", status: "active", updatedAt: now,
         groups: [{
           id: "g", key: "g", title: "组", layout: "card",
           items: [{

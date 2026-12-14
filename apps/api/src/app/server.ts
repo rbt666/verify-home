@@ -766,7 +766,12 @@ async function handleSubmitChecklist(
 ): Promise<void> {
   const userId = requireUserId(request);
   const project = await services.projectService.getProjectBySlug(projectSlug);
-  const submittedAt = await services.checklistService.submit(project.id, slug, { userId });
+  const { roundId } = asRecord(await readJsonBody(request));
+  if (typeof roundId !== "string") {
+    throw new HttpError({ status: 409, code: ApiErrorCode.Conflict, message: "Refresh the checklist before handing back." });
+  }
+  requireUuidParam(roundId, "roundId");
+  const submittedAt = await services.checklistService.submit(project.id, slug, { userId }, roundId);
   sendJson(response, 200, { submittedAt: submittedAt.toISOString() }, requestId);
 }
 

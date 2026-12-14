@@ -174,6 +174,7 @@ export class FakeChecklistRepository implements ChecklistRepository {
     }));
 
     const detail: ChecklistDetail = {
+      roundId: crypto.randomUUID(),
       id: checklistId,
       projectId: input.projectId,
       requirementId: input.requirementId,
@@ -269,12 +270,14 @@ export class FakeChecklistRepository implements ChecklistRepository {
     return null;
   }
 
-  public async markSubmitted(checklistId: string, userId: string, now: Date): Promise<void> {
+  public async markSubmitted(checklistId: string, roundId: string, userId: string, now: Date): Promise<boolean> {
+    if (![...this.details.values()].some((row) => row.id === checklistId && row.roundId === roundId)) return false;
     this.updateChecklist(checklistId, {
       submittedAt: new Date(now),
       submittedByUserId: userId,
       updatedAt: new Date(now)
     });
+    return true;
   }
 
   public async clearSubmission(checklistId: string, now: Date): Promise<void> {

@@ -158,7 +158,7 @@ function LoadedChecklistPage({
         setHandoffState("error");
         return;
       }
-      const response = await submitChecklist(client, projectSlug, detail.slug);
+      const response = await submitChecklist(client, projectSlug, detail.slug, detail.roundId);
       updateData((current) => ({ ...current, submittedAt: response.submittedAt }));
       setHandoffState("ready");
     } catch (error) {

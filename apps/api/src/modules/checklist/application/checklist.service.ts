@@ -12,6 +12,8 @@ import type {
   ChecklistItemResult
 } from "../domain/entities.js";
 import {
+  ChecklistError,
+  ChecklistErrorCode,
   ChecklistItemNotFoundError,
   ChecklistNotFoundError,
   ChecklistScreenshotNotFoundError,
@@ -212,13 +214,16 @@ export class ChecklistService {
   public async submit(
     projectId: string,
     slug: string,
-    viewer: ChecklistViewer
+    viewer: ChecklistViewer,
+    roundId: string
   ): Promise<Date> {
     const checklist = await this.requireChecklist(projectId, slug);
     await this.permissions.assertCanReview(viewer.userId, projectId);
 
     const submittedAt = this.clock.now();
-    await this.checklists.markSubmitted(checklist.id, viewer.userId, submittedAt);
+    if (!await this.checklists.markSubmitted(checklist.id, roundId, viewer.userId, submittedAt)) {
+      throw new ChecklistError(ChecklistErrorCode.VersionConflict, "The checklist has a newer round. Refresh before handing back.");
+    }
 
     return submittedAt;
   }

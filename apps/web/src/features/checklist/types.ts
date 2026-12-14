@@ -77,6 +77,7 @@ export const checklistDetailSchema = z
     banner: z.record(z.unknown()).optional(),
     footer: z.record(z.unknown()).optional(),
     status: z.enum(ChecklistStatusValues),
+    roundId: z.string().uuid().optional(),
     submittedAt: isoDateTime.optional(),
     updatedAt: isoDateTime,
     groups: z.array(checklistGroupSchema)

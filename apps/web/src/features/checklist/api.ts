@@ -57,9 +57,10 @@ export function deleteChecklistScreenshot(
 export function submitChecklist(
   client: ApiClient,
   projectSlug: string,
-  slug: string
+  slug: string,
+  roundId: string | undefined
 ): Promise<ChecklistSubmitResponse> {
-  return client.post(`${checklistPath(projectSlug, slug)}/submit`, undefined, {
+  return client.post(`${checklistPath(projectSlug, slug)}/submit`, { roundId }, {
     schema: checklistSubmitResponseSchema
   });
 }

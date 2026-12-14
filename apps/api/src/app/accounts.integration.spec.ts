@@ -129,7 +129,7 @@ describeWithDatabase("accounts over HTTP", () => {
     const created = await post("/auth/setup", setupBody());
     const cookie = cookieOf(created);
     const { apiToken: firstToken } = (await created.json()) as { apiToken: string };
-    const push = (slug: string, project: string, token: string) =>
+    const push = (slug: string, project: string, token: string, key = slug) =>
       post(
         `/projects/${project}/checklists`,
         {
@@ -144,7 +144,7 @@ describeWithDatabase("accounts over HTTP", () => {
             }
           ]
         },
-        { Authorization: `Bearer ${token}`, "Idempotency-Key": `${project}-${slug}` }
+        { Authorization: `Bearer ${token}`, "Idempotency-Key": `${project}-${key}` }
       );
     const as = (headers: Record<string, string>) => (path: string, method = "GET") =>
       fetch(base + path, { method, headers });
@@ -162,7 +162,19 @@ describeWithDatabase("accounts over HTTP", () => {
     expect((await push("one", "demo", firstToken)).ok).toBe(true);
     expect((await push("two", "other", otherToken)).ok).toBe(true);
     expect((await push("three", "demo", otherToken)).ok).toBe(false);
-    expect((await post("/projects/demo/checklists/one/submit", {}, { cookie })).ok).toBe(true);
+    const path = "/projects/demo/checklists/one";
+    const detail = async () => (await (await owner(path)).json()) as { roundId: string; submittedAt?: string };
+    const submit = (roundId?: string) => post(`${path}/submit`, { roundId }, { cookie });
+    const first = await detail();
+    expect((await submit(first.roundId)).ok).toBe(true);
+    expect((await push("one", "demo", firstToken, "repush")).ok).toBe(true);
+    const second = await detail();
+    expect(second.roundId).not.toBe(first.roundId);
+    expect((await submit()).status).toBe(409);
+    expect((await owner(`${path}/submit`, "POST")).status).toBe(409);
+    expect((await submit(first.roundId)).status).toBe(409);
+    expect((await detail()).submittedAt).toBeUndefined();
+    expect((await submit(second.roundId)).ok).toBe(true);
 
     const { data } = (await (await owner("/checklists")).json()) as {
       data: { slug: string; counts: unknown }[];

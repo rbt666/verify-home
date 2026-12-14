@@ -293,6 +293,7 @@ model ScreenshotAsset {
 }
 
 model Checklist {
+  roundId           String          @default(dbgenerated("gen_random_uuid()")) @map("round_id") @db.Uuid
   id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   projectId         String          @map("project_id") @db.Uuid
   requirementId     String          @map("requirement_id") @db.Uuid
