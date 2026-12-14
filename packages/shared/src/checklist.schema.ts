@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import {
   ChecklistFieldToneValues,
+  ChecklistItemResultStatus,
   ChecklistLayout,
   ChecklistLayoutValues,
   ChecklistRiskValues
@@ -113,3 +114,8 @@ export type ChecklistField = z.infer<typeof checklistFieldSchema>;
 export type ChecklistItemInput = z.infer<typeof checklistItemSchema>;
 export type ChecklistGroupInput = z.infer<typeof checklistGroupSchema>;
 export type ChecklistPushInput = z.infer<typeof checklistPushSchema>;
+
+/** Compact feedback omits only passes with no evidence or comments. */
+export function includeInFeedback(status: ChecklistItemResultStatus, note: string | undefined, screenshotCount: number): boolean {
+  return status !== ChecklistItemResultStatus.Passed || !!note || screenshotCount > 0;
+}

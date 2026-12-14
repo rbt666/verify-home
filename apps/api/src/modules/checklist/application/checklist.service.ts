@@ -1,6 +1,7 @@
 import {
   ChecklistItemResultStatus,
   ChecklistItemResultStatusValues,
+  includeInFeedback,
   CHECKLIST_LIMITS
 } from "@verify-home/shared";
 
@@ -223,7 +224,7 @@ export class ChecklistService {
   }
 
   /**
-   * agent 侧反馈。返回所有非 passed 的项与所有带记录的项：
+   * agent 侧反馈。返回所有非 passed 的项与所有带记录或截图的项：
    * failed 是要修的，pending 是人还没跑到的，两者不能混为一谈。
    */
   public async getFeedback(
@@ -239,55 +240,37 @@ export class ChecklistService {
       [ChecklistItemResultStatus.Failed]: 0,
       [ChecklistItemResultStatus.Skipped]: 0
     };
-    const included: {
-      resultId: string;
-      body: Omit<ChecklistFeedbackItem, "screenshots">;
-    }[] = [];
-
+    const screenshots = await this.loadScreenshots(
+      checklist.groups.flatMap((group) => group.items.map((item) => item.result.id)),
+      { projectId, ...(viewer.tokenId !== undefined ? { tokenId: viewer.tokenId } : {}) }
+    );
+    const items: ChecklistFeedbackItem[] = [];
     for (const group of checklist.groups) {
       for (const item of group.items) {
         counts[item.result.status] += 1;
-
-        const hasNote = item.result.note !== undefined;
-        if (item.result.status === ChecklistItemResultStatus.Passed && !hasNote) {
-          continue;
-        }
-
-        included.push({
-          resultId: item.result.id,
-          body: {
-            groupKey: group.key,
-            groupTitle: group.title,
-            ...(group.risk !== undefined ? { risk: group.risk } : {}),
-            key: item.key,
-            title: item.title,
-            ...(item.path !== undefined ? { path: item.path } : {}),
-            status: item.result.status,
-            ...(item.result.note !== undefined ? { note: item.result.note } : {}),
-            staleNote: item.result.staleNote
-          }
+        const evidence = screenshots.get(item.result.id) ?? [];
+        if (!includeInFeedback(item.result.status, item.result.note, evidence.length)) continue;
+        items.push({
+          screenshots: evidence,
+          groupKey: group.key,
+          groupTitle: group.title,
+          ...(group.risk !== undefined ? { risk: group.risk } : {}),
+          key: item.key,
+          title: item.title,
+          ...(item.path !== undefined ? { path: item.path } : {}),
+          status: item.result.status,
+          ...(item.result.note !== undefined ? { note: item.result.note } : {}),
+          staleNote: item.result.staleNote
         });
       }
     }
-
-    // 只取要返回条目的截图，passed 且无记录项的签名纯粹是浪费。
-    const screenshots = await this.loadScreenshots(
-      included.map((entry) => entry.resultId),
-      {
-        projectId,
-        ...(viewer.tokenId !== undefined ? { tokenId: viewer.tokenId } : {})
-      }
-    );
 
     return {
       slug: checklist.slug,
       title: checklist.title,
       ...(checklist.submittedAt !== undefined ? { submittedAt: checklist.submittedAt } : {}),
       counts,
-      items: included.map((entry) => ({
-        ...entry.body,
-        screenshots: screenshots.get(entry.resultId) ?? []
-      }))
+      items
     };
   }
 

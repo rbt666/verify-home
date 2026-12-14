@@ -253,6 +253,21 @@ describe("ChecklistModule services", () => {
     expect(updated).not.toHaveProperty("submittedByUserId");
   });
 
+  it("keeps a passed result with screenshot evidence even without a note", async () => {
+    const context = newContext();
+    await context.importService.importChecklist({ actor: actor(), payload: checklistPayload() });
+    const detail = await context.checklists.findDetailByProjectAndSlug("project-1", "release-check");
+    const itemId = detail!.groups[0]!.items[0]!.id;
+    const viewer = { userId: "reviewer-1" };
+    const feedback = () => context.checklistService.getFeedback("project-1", "release-check", { tokenId: "token-1" });
+    await context.checklistService.updateResult({ itemId, viewer, version: 0, status: ChecklistItemResultStatus.Passed });
+    expect((await feedback()).items).toEqual([]);
+    await context.checklistService.uploadScreenshot({ itemId, viewer, contentType: "image/png", body: new Uint8Array([1]) });
+    expect(await feedback()).toMatchObject({
+      counts: { passed: 1 }, items: [{ key: "payment", status: "passed", screenshots: [{ id: "asset-1" }] }]
+    });
+  });
+
   it("runs screenshot uploads and submission clearing through the transaction port", async () => {
     const context = newContext();
     await context.importService.importChecklist({ actor: actor(), payload: checklistPayload() });

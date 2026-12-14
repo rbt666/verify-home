@@ -315,3 +315,15 @@ it("does not infer delivery from equal timestamps across rounds", async () => {
   put(`${FOLDER}/feedback.json`, { ...feedback(), roundId: "different" });
   expect((await open().load()).submittedAt).toBeUndefined();
 });
+
+it("includes screenshot-only passes and omits plain passes", async () => {
+  const page = open();
+  await page.load();
+  for (const key of ["login", "logout"]) await page.review(key, { version: 0, status: "passed" });
+  const { body } = await page.upload("login", new File(["pixels"], "a.png", { type: "image/png" }));
+  await page.handBack();
+  expect(feedback()).toMatchObject({
+    counts: { passed: 2 },
+    items: [{ key: "login", screenshots: [{ path: body.id }] }]
+  });
+});

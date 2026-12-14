@@ -42,3 +42,13 @@ it("takes the hand-back away when a result changes afterwards", async () => {
   await review(store, "coupon", { version: 0, status: "failed" });
   expect(store.submitted).toBe(false);
 });
+
+it("keeps screenshot evidence in the demo feedback even when the item passed", async () => {
+  const store = new DemoStore();
+  await review(store, "coupon", { version: 0, status: "passed" });
+  await review(store, "message", { version: 0, status: "passed" });
+  const body = new FormData();
+  body.set("file", new File(["pixels"], "a.png", { type: "image/png" }));
+  await store.fetch(url("/checklist-items/coupon/screenshots"), { method: "POST", body });
+  expect(store.feedback().items).toMatchObject([{ key: BUG_KEY }, { key: "coupon", screenshots: 1 }]);
+});

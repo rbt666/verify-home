@@ -1,3 +1,4 @@
+import { includeInFeedback } from "@verify-home/shared";
 import type {
   ChecklistDetail,
   ChecklistItem,
@@ -111,7 +112,7 @@ export class DemoStore {
     for (const group of detail.groups) {
       for (const { key, title, result, screenshots } of group.items) {
         counts[result.status] += 1;
-        if (result.status === "passed" && !result.note) continue;
+        if (!includeInFeedback(result.status, result.note, screenshots.length)) continue;
         items.push({
           risk: group.risk,
           key,

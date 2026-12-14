@@ -83,7 +83,7 @@ Unknown properties are rejected. **GitHub**: only the JSON syntax and the slug a
 When the user says they are done, run `feedback SLUG`.
 
 - `submittedAt: null` means the review has not been handed back. Tell the user, and do not change code based on it.
-- `counts` covers every item. `items` leaves out those that passed without a note, so a missing item is a pass.
+- `counts` covers every item. `items` leaves out those that passed without a note or screenshots, so a missing item is a pass.
 - Fix `failed` items first. Read their `note` and open the attached screenshots before asking for more. Screenshot links expire after a few minutes; run the command again for new ones. **GitHub**: screenshots have a `path` instead of a link. `screenshot PATH` downloads one and prints the local file.
 - `skipped` and `pending` are not passes. Report them separately.
 - `staleNote: true` means the note was written before the item last changed.

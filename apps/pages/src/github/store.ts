@@ -1,3 +1,4 @@
+import { includeInFeedback } from "@verify-home/shared";
 import type { ChecklistDetail, ChecklistResult, UpdateChecklistResultInput } from "../../../web/src/features/checklist/types";
 import type { FetchLike } from "../../../web/src/lib/api-client/client";
 import { translate } from "../../../web/src/lib/locale";
@@ -280,7 +281,7 @@ export class GitHubChecklistStore {
       for (const item of group.items) {
         const { status, note, staleNote, screenshots } = results[item.key]!;
         counts[status] += 1;
-        if (status === "passed" && note === undefined) continue;
+        if (!includeInFeedback(status, note, screenshots.length)) continue;
         items.push({
           groupKey: group.key,
           groupTitle: group.title,
