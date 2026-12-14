@@ -96,13 +96,13 @@ function LoadedChecklistPage({
     () => detail.groups.flatMap((group) => group.items),
     [detail.groups]
   );
-  const unsavedNotes = useRef(new Map<string, () => Promise<boolean>>());
-  const trackUnsavedNote = useCallback(
+  const flushItems = useRef(new Map<string, () => Promise<boolean>>());
+  const registerFlush = useCallback(
     (itemId: string, flush: (() => Promise<boolean>) | undefined) => {
       if (flush === undefined) {
-        unsavedNotes.current.delete(itemId);
+        flushItems.current.delete(itemId);
       } else {
-        unsavedNotes.current.set(itemId, flush);
+        flushItems.current.set(itemId, flush);
       }
     },
     []
@@ -117,7 +117,7 @@ function LoadedChecklistPage({
   ): Promise<ChecklistResult> {
     const result = await updateChecklistResult(client, itemId, input);
     updateData((current) => replaceItem(current, itemId, (item) => ({ ...item, result })));
-    setHandoffState("idle");
+    setHandoffState((state) => state === "submitting" ? state : "idle");
     return result;
   }
 
@@ -129,7 +129,7 @@ function LoadedChecklistPage({
         screenshots: [...item.screenshots, screenshot]
       }))
     );
-    setHandoffState("idle");
+    setHandoffState((state) => state === "submitting" ? state : "idle");
     return screenshot;
   }
 
@@ -141,24 +141,23 @@ function LoadedChecklistPage({
         screenshots: item.screenshots.filter((screenshot) => screenshot.id !== assetId)
       }))
     );
-    setHandoffState("idle");
+    setHandoffState((state) => state === "submitting" ? state : "idle");
   }
 
   async function refreshAfterConflict(): Promise<void> {
     await reload();
-    setHandoffState("idle");
+    setHandoffState((state) => state === "submitting" ? state : "idle");
   }
 
   async function handoff(): Promise<void> {
     setHandoffState("submitting");
     try {
-      // 备注有输入停顿才保存；交接后才到的保存会让这次交接作废，所以先存完。
-      const saved = await Promise.all([...unsavedNotes.current.values()].map((flush) => flush()));
+      // Flush debounced notes and wait for every item and screenshot mutation.
+      const saved = await Promise.all([...flushItems.current.values()].map((flush) => flush()));
       if (saved.includes(false)) {
         setHandoffState("error");
         return;
       }
-      setHandoffState("submitting");
       const response = await submitChecklist(client, projectSlug, detail.slug);
       updateData((current) => ({ ...current, submittedAt: response.submittedAt }));
       setHandoffState("ready");
@@ -226,7 +225,8 @@ function LoadedChecklistPage({
                   compact={group.layout === "compact"}
                   onSave={saveResult}
                   onConflict={refreshAfterConflict}
-                  onUnsavedNote={trackUnsavedNote}
+                  onRegisterFlush={registerFlush}
+                  locked={handoffState === "submitting"}
                   onUpload={upload}
                   onDeleteScreenshot={removeScreenshot}
                 />
@@ -271,7 +271,7 @@ function LoadedChecklistPage({
           </p>
         ) : null}
         {handoffState === "conflict" ? <p className={styles.errorText}>{t("验收单刚刚更新，已显示最新内容。请看一下再交接。", "The checklist just changed and now shows the latest version. Check it, then hand back again.")}</p> : null}
-        {handoffState === "error" ? <p className={styles.errorText}>{t("提交失败，请重试。", "Could not hand back. Try again.")}</p> : null}
+        {handoffState === "error" ? <p className={styles.errorText}>{t("未交接。请检查保存和截图是否成功，再重试。", "Not handed back. Check for unsaved changes or failed uploads and retry.")}</p> : null}
       </footer>
     </main>
   );

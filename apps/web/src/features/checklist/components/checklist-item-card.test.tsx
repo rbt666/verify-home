@@ -40,6 +40,16 @@ describe("ChecklistItemCard", () => {
     expect(onSave).toHaveBeenCalledWith("item-1", { version: 3, note: "订单重复" });
   });
 
+  it("retries a failed status along with subsequent notes", async () => {
+    vi.useFakeTimers();
+    const onSave = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(item.result);
+    renderCard({ onSave });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "未通过" })); });
+    fireEvent.change(screen.getByLabelText("支付只扣一次 记录"), { target: { value: "说明" } });
+    await act(async () => vi.advanceTimersByTime(800));
+    expect(onSave).toHaveBeenLastCalledWith(item.id, { status: "failed", note: "说明", version: 3 });
+  });
+
   it("reloads the server value and warns after a 409 conflict", async () => {
     vi.useFakeTimers();
     const onConflict = vi.fn(async () => undefined);
