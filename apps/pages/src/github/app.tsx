@@ -72,9 +72,10 @@ interface ViewProps {
 
 function Checklist({ repository, slug, onRejected }: ViewProps & { readonly slug: string }) {
   const t = useT();
+  const store = useMemo(() => new GitHubChecklistStore(repository, slug), [repository, slug]);
   const client = useMemo(
-    () => createApiClient({ baseUrl: "https://github.invalid", fetchImpl: new GitHubChecklistStore(repository, slug).fetch }),
-    [repository, slug]
+    () => createApiClient({ baseUrl: "https://github.invalid", fetchImpl: store.fetch }),
+    [store]
   );
   return (
     <div className="demo-checklist">
@@ -86,7 +87,20 @@ function Checklist({ repository, slug, onRejected }: ViewProps & { readonly slug
           `已写入仓库。回去对 Agent 说：“${slug} 验收完了”。`,
           `Saved to the repository. Now tell your agent: "I finished reviewing ${slug}".`
         )}
-        renderError={(error) => <Problem error={error} rejected={isUnauthorizedError(error)} onRejected={onRejected} />}
+        renderError={(error) => store.conflictingDraft ? (
+          <section role="alert" className="surface panel stack">
+            <p>{t("本机草稿与仓库版本不一致。为避免覆盖，请先下载本机草稿，再打开最新结果核对。", "The local draft and repository versions differ. Save your draft before opening the latest results.")}</p>
+            <a download={`${slug}-draft.json`} href={`data:application/json;charset=utf-8,${encodeURIComponent(store.conflictingDraft)}`}>
+              {t("下载本机草稿", "Download local draft")}
+            </a>
+            <button type="button" className="button" onClick={() => {
+              if (window.confirm(t("确定丢弃本机草稿？", "Discard this local draft?"))) {
+                store.discardConflict();
+                window.location.reload();
+              }
+            }}>{t("丢弃本机草稿并查看最新结果", "Discard local draft and open latest results")}</button>
+          </section>
+        ) : <Problem error={error} rejected={isUnauthorizedError(error)} onRejected={onRejected} />}
       />
       <p className="demo-footer">
         {t("交给 Agent 之前，结果和备注只存在这个浏览器里；截图会直接传到仓库。", "Until you hand back, results and notes stay in this browser. Screenshots go to the repository right away.")}

@@ -8,6 +8,7 @@ const FOLDER = "checklists/release";
 let files: Map<string, { text: string; sha: string }>;
 let drafts: Map<string, string>;
 let commits: number;
+let dropResponse = false;
 let beforeWrite: ((path: string) => void) | undefined;
 
 function put(path: string, value: unknown): void {
@@ -45,6 +46,7 @@ async function github(url: string, init?: RequestInit): Promise<Response> {
     for (const file of filesToCommit) beforeWrite?.(file.path);
     if (input.expectedHeadOid !== String(commits)) return Response.json({ errors: [{ type: "STALE_DATA", message: "changed" }] });
     for (const file of filesToCommit) put(file.path, Buffer.from(file.contents, "base64").toString());
+    if (dropResponse) throw new Error("connection lost");
     return Response.json({ data: { createCommitOnBranch: { commit: { oid: String(commits) } } } });
   }
   const path = decodeURIComponent(new URL(url).pathname.split("/contents/")[1]!);
@@ -98,6 +100,7 @@ beforeEach(() => {
   files = new Map();
   drafts = new Map();
   commits = 0;
+  dropResponse = false;
   beforeWrite = undefined;
   push(checklist());
 });
@@ -226,4 +229,49 @@ it("never publishes half a handoff, preserves the draft and allows retry", async
   expect(item(await retry.load(), 0).result.note).toBe("按钮");
   expect((await retry.handBack()).status).toBe(200);
   expect(feedback().items[0].note).toBe("按钮");
+});
+
+it("rejects an old browser, including after reload, without destroying either review", async () => {
+  const device = new Map<string, string>();
+  const a = open(), b = open(device);
+  await Promise.all([a.load(), b.load()]);
+  await a.review("login", { version: 0, status: "failed", note: "broken" });
+  await b.review("logout", { version: 0, status: "passed", note: "local" });
+  expect((await a.handBack()).status).toBe(200);
+  expect((await b.handBack()).status).toBe(409);
+  expect(await open(device).loadError()).toBeTruthy();
+  expect([...device.values()][0]).toContain("local");
+  expect(feedback().items[0].note).toBe("broken");
+  expect((await open(new Map()).load()).submittedAt).toBeTruthy();
+});
+
+it("rechecks the baseline after unrelated commits and supports handing back again", async () => {
+  const page = open();
+  await page.load();
+  beforeWrite = () => { beforeWrite = undefined; put("other.json", {}); };
+  expect((await page.handBack()).status).toBe(200);
+  await page.review("login", { version: 0, status: "failed" });
+  expect((await page.handBack()).status).toBe(200);
+  expect(feedback().counts.failed).toBe(1);
+});
+
+it("recognizes an accepted commit even when its response was lost", async () => {
+  const page = open();
+  await page.load();
+  await page.review("login", { version: 0, status: "failed" });
+  dropResponse = true;
+  expect((await page.handBack()).status).toBe(200);
+  expect(drafts.size).toBe(0);
+  expect(feedback().counts.failed).toBe(1);
+});
+
+it("stops after one unrelated retry and keeps the local draft", async () => {
+  const page = open();
+  await page.load();
+  await page.review("login", { version: 0, status: "failed" });
+  let tries = 0;
+  beforeWrite = path => { if (path.endsWith("results.json")) put("other", ++tries); };
+  expect((await page.handBack()).status).toBe(409);
+  expect(tries).toBe(2);
+  expect(item(await open().load(), 0).result.status).toBe("failed");
 });

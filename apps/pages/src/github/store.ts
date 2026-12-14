@@ -32,6 +32,8 @@ interface ResultsFile {
 
 /** Results that were not handed back yet. They stay in this browser. */
 interface Draft {
+  readonly base?: string;
+  readonly sending?: string;
   readonly savedAt: string;
   readonly results: Results;
 }
@@ -55,6 +57,19 @@ export class GitHubChecklistStore {
   private loaded: Loaded | undefined;
   private submitted: ResultsFile | undefined;
   private delivered = false;
+  private base = "";
+  private conflict: string | undefined;
+
+  /** A stale draft must not be silently discarded or used as the new baseline. */
+  get conflictingDraft(): string | undefined {
+    return this.conflict;
+  }
+
+  discardConflict(): void {
+    if (this.conflict && this.storage.getItem(this.draftKey) === this.conflict) {
+      this.storage.removeItem(this.draftKey);
+    }
+  }
 
   constructor(
     private readonly repository: GitHubRepository,
@@ -105,10 +120,16 @@ export class GitHubChecklistStore {
 
     this.delivered = !!this.submitted && !!feedback &&
       feedbackTime(feedback.text) === this.submitted.submittedAt;
+    this.base = results ? await fingerprint(results.text) : "";
+    this.conflict = undefined;
     const draft = this.draft();
-    // Handed back from another device after this browser saved its draft.
-    if (this.delivered && draft !== undefined && this.submitted !== undefined && this.submitted.submittedAt > draft.savedAt) {
+    if (draft && this.delivered && draft.sending === this.base) {
+      // The commit landed but the response never reached this browser.
       this.storage.removeItem(this.draftKey);
+    } else if (draft && (draft.base ?? "") !== this.base) {
+      // Legacy drafts have no reliable baseline. Offer export instead of trusting device clocks.
+      this.conflict = this.storage.getItem(this.draftKey) ?? undefined;
+      throw changed();
     }
     return this.detail();
   }
@@ -190,21 +211,52 @@ export class GitHubChecklistStore {
 
   private async handBack(): Promise<string> {
     const { source, checklist } = this.current();
-    const head = await this.repository.head();
-    const latest = await this.repository.read(`${this.folder}/checklist.json`, head.oid);
-    if (latest?.text !== source) throw changed();
-
-    const draft = this.storage.getItem(this.draftKey);
+    let draft = this.storage.getItem(this.draftKey);
+    const base = this.base;
     const submittedAt = new Date().toISOString();
     const results: ResultsFile = { checklist, submittedAt, results: this.results() };
-    await this.repository.commit(head, `Hand back ${this.slug}`, {
-      [`${this.folder}/results.json`]: json(results),
+    const text = json(results);
+    const nextBase = await fingerprint(text);
+    const files = {
+      [`${this.folder}/results.json`]: text,
       [`${this.folder}/feedback.json`]: json(this.feedback(submittedAt, results.results))
-    });
+    };
+    for (let attempt = 0; ; attempt++) {
+      const head = await this.repository.head();
+      const [latest, previous] = await Promise.all([
+        this.repository.read(`${this.folder}/checklist.json`, head.oid),
+        this.repository.read(`${this.folder}/results.json`, head.oid)
+      ]);
+      if (latest?.text !== source || (previous ? await fingerprint(previous.text) : "") !== base ||
+          this.storage.getItem(this.draftKey) !== draft) throw changed();
+      if (draft !== null && attempt === 0) {
+        draft = JSON.stringify({ ...JSON.parse(draft), sending: nextBase });
+        this.storage.setItem(this.draftKey, draft);
+      }
+      try {
+        await this.repository.commit(head, `Hand back ${this.slug}`, files);
+        break;
+      } catch (error) {
+        // An unrelated commit can move the branch. Revalidate our files before retrying.
+        const currentHead = await this.repository.head().catch(() => undefined);
+        if (!currentHead || currentHead.oid === head.oid) throw error;
+        const published = await this.repository.read(`${this.folder}/results.json`, currentHead.oid);
+        if (published?.text === text) {
+          const sent = await this.repository.read(`${this.folder}/feedback.json`, currentHead.oid);
+          if (sent?.text === files[`${this.folder}/feedback.json`]) break;
+          throw changed();
+        }
+        if (attempt > 0) throw changed();
+      }
+    }
     this.delivered = true;
     this.submitted = results;
-    // Something was changed while handing back: keep it and show that it is not handed back yet.
-    if (this.storage.getItem(this.draftKey) !== draft) throw changed();
+    this.base = nextBase;
+    const current = this.draft();
+    if (this.storage.getItem(this.draftKey) !== draft) {
+      if (current?.base === base) this.storage.setItem(this.draftKey, JSON.stringify({ ...current, base: nextBase }));
+      throw changed();
+    }
     this.storage.removeItem(this.draftKey);
     return submittedAt;
   }
@@ -238,7 +290,9 @@ export class GitHubChecklistStore {
 
   /** Every item of the current checklist; items whose text changed are pending again. */
   private results(): Results {
-    const saved = this.draft()?.results ?? this.submitted?.results ?? {};
+    const draft = this.draft();
+    if (draft && (draft.base ?? "") !== this.base) throw changed();
+    const saved = draft?.results ?? this.submitted?.results ?? {};
     return Object.fromEntries(
       [...this.current().items].map(([key, item]): [string, SavedResult] => {
         const result = saved[key];
@@ -262,7 +316,7 @@ export class GitHubChecklistStore {
   }
 
   private save(key: string, result: SavedResult): SavedResult {
-    const draft: Draft = { savedAt: new Date().toISOString(), results: { ...this.results(), [key]: result } };
+    const draft: Draft = { base: this.base, savedAt: new Date().toISOString(), results: { ...this.results(), [key]: result } };
     this.storage.setItem(this.draftKey, JSON.stringify(draft));
     return result;
   }
