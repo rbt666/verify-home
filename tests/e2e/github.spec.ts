@@ -76,7 +76,9 @@ test("GitHub mode: install, push, connect, review, read the feedback, second rou
     const screenshot = cli("screenshot", feedback.items[0].screenshots[0].path).trim();
     expect(readFileSync(screenshot).equals(readFileSync("docs/images/checklist-phone.png"))).toBe(true);
 
+    expect(feedback.roundId).toMatch(/^[0-9a-f]{32}$/u);
     push("已修复，再登录一次");
+    expect(JSON.parse(cli("feedback", slug)).roundId).not.toBe(feedback.roundId);
     expect(JSON.parse(cli("feedback", slug)).submittedAt).toBeNull();
     await page.reload();
     await expect(page.getByText("尚未交接")).toBeVisible();

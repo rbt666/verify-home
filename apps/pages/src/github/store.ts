@@ -25,6 +25,7 @@ type Results = Readonly<Record<string, SavedResult>>;
 
 /** results.json, written when the review is handed back. */
 interface ResultsFile {
+  readonly roundId?: string;
   readonly checklist: string;
   readonly submittedAt: string;
   readonly results: Results;
@@ -57,6 +58,7 @@ export class GitHubChecklistStore {
   private loaded: Loaded | undefined;
   private submitted: ResultsFile | undefined;
   private delivered = false;
+  private feedbackText: string | undefined;
   private base = "";
   private conflict: string | undefined;
 
@@ -118,8 +120,10 @@ export class GitHubChecklistStore {
     this.loaded = { source: checklist.text, file, checklist: await fingerprint(checklist.text), items };
     this.submitted = results === undefined ? undefined : (JSON.parse(results.text) as ResultsFile);
 
-    this.delivered = !!this.submitted && !!feedback &&
-      feedbackTime(feedback.text) === this.submitted.submittedAt;
+    this.feedbackText = feedback?.text;
+    const marker = feedbackMarker(this.feedbackText);
+    this.delivered = !!this.submitted && !!marker?.submittedAt &&
+      marker.submittedAt === this.submitted.submittedAt && marker.roundId === this.submitted.roundId;
     this.base = results ? await fingerprint(results.text) : "";
     this.conflict = undefined;
     const draft = this.draft();
@@ -214,20 +218,25 @@ export class GitHubChecklistStore {
     let draft = this.storage.getItem(this.draftKey);
     const base = this.base;
     const submittedAt = new Date().toISOString();
-    const results: ResultsFile = { checklist, submittedAt, results: this.results() };
+    const feedbackText = this.feedbackText;
+    // Older scripts did not supply a round id. Upgrade on the first successful handoff.
+    const roundId = feedbackMarker(feedbackText)?.roundId ?? crypto.randomUUID();
+    const results: ResultsFile = { checklist, roundId, submittedAt, results: this.results() };
     const text = json(results);
     const nextBase = await fingerprint(text);
+    const nextFeedback = json({ ...this.feedback(submittedAt, results.results), roundId });
     const files = {
       [`${this.folder}/results.json`]: text,
-      [`${this.folder}/feedback.json`]: json(this.feedback(submittedAt, results.results))
+      [`${this.folder}/feedback.json`]: nextFeedback
     };
     for (let attempt = 0; ; attempt++) {
       const head = await this.repository.head();
-      const [latest, previous] = await Promise.all([
+      const [latest, previous, marker] = await Promise.all([
         this.repository.read(`${this.folder}/checklist.json`, head.oid),
-        this.repository.read(`${this.folder}/results.json`, head.oid)
+        this.repository.read(`${this.folder}/results.json`, head.oid),
+        this.repository.read(`${this.folder}/feedback.json`, head.oid)
       ]);
-      if (latest?.text !== source || (previous ? await fingerprint(previous.text) : "") !== base ||
+      if (latest?.text !== source || marker?.text !== feedbackText || (previous ? await fingerprint(previous.text) : "") !== base ||
           this.storage.getItem(this.draftKey) !== draft) throw changed();
       if (draft !== null && attempt === 0) {
         draft = JSON.stringify({ ...JSON.parse(draft), sending: nextBase });
@@ -249,6 +258,7 @@ export class GitHubChecklistStore {
         if (attempt > 0) throw changed();
       }
     }
+    this.feedbackText = nextFeedback;
     this.delivered = true;
     this.submitted = results;
     this.base = nextBase;
@@ -351,9 +361,12 @@ function changed(): GitHubError {
   return new GitHubError(409, translate("验收单已更新。", "The checklist was updated."));
 }
 
-function feedbackTime(text: string): unknown {
+function feedbackMarker(text?: string): { submittedAt?: string; roundId?: string } | undefined {
+  if (!text) return undefined;
   try {
-    return JSON.parse(text)?.submittedAt;
+    const value = JSON.parse(text);
+    if (value?.roundId !== undefined && (typeof value.roundId !== "string" || !value.roundId)) return undefined;
+    return value;
   } catch {
     return undefined;
   }

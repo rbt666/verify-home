@@ -35,7 +35,7 @@ const checklist = (loginText = "Sign in") => ({
 /** What the agent's script does: one commit with the checklist and a feedback file without results. */
 function push(content: unknown): void {
   put(`${FOLDER}/checklist.json`, content);
-  put(`${FOLDER}/feedback.json`, { slug: "release", submittedAt: null });
+  put(`${FOLDER}/feedback.json`, { slug: "release", roundId: `round-${commits}`, submittedAt: null });
 }
 
 async function github(url: string, init?: RequestInit): Promise<Response> {
@@ -274,4 +274,44 @@ it("stops after one unrelated retry and keeps the local draft", async () => {
   expect((await page.handBack()).status).toBe(409);
   expect(tries).toBe(2);
   expect(item(await open().load(), 0).result.status).toBe("failed");
+});
+
+it("keeps item results but requires a fresh handoff even for identical pushes", async () => {
+  const a = open();
+  await a.load();
+  await a.review("login", { version: 0, status: "passed" });
+  await a.handBack();
+  const first = feedback().roundId;
+  push(checklist());
+  const next = feedback().roundId;
+  expect(next).not.toBe(first);
+  expect((await a.handBack()).status).toBe(409);
+  const b = open();
+  const detail = await b.load();
+  expect(detail.submittedAt).toBeUndefined();
+  expect(item(detail, 0).result.status).toBe("passed");
+  push(checklist());
+  expect((await b.handBack()).status).toBe(409);
+  const third = feedback().roundId;
+  await b.load();
+  expect((await b.handBack()).status).toBe(200);
+  expect(feedback().roundId).toBe(third);
+  expect((await open().load()).submittedAt).toBeTruthy();
+});
+
+it("supports old push markers without a round id", async () => {
+  put(`${FOLDER}/feedback.json`, { slug: "release", submittedAt: null });
+  const page = open();
+  await page.load();
+  expect((await page.handBack()).status).toBe(200);
+  expect(feedback().roundId).toBeTruthy();
+  expect((await open().load()).submittedAt).toBeTruthy();
+});
+
+it("does not infer delivery from equal timestamps across rounds", async () => {
+  const page = open();
+  await page.load();
+  await page.handBack();
+  put(`${FOLDER}/feedback.json`, { ...feedback(), roundId: "different" });
+  expect((await open().load()).submittedAt).toBeUndefined();
 });

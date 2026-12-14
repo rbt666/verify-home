@@ -186,7 +186,9 @@ github_push() {
   make_workdir
   find_head "$1"
   # Replaces the results of the previous round until the user hands back again.
-  printf '{"slug":"%s","submittedAt":null,"pushedAt":"%s"}\n' "$slug" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$work/feedback.json"
+  round_id=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+  [ "${#round_id}" -eq 32 ] || fail "cannot generate review round id"
+  printf '{"slug":"%s","roundId":"%s","submittedAt":null,"pushedAt":"%s"}\n' "$slug" "$round_id" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$work/feedback.json"
   commit "Send checklist $slug" "checklists/$slug/checklist.json" "$1" "checklists/$slug/feedback.json" "$work/feedback.json"
   printf '{"slug":"%s","checklistUrl":"%s/#/%s/%s","publicRepository":%s}\n' "$slug" "$page_url" "$repo" "$slug" "$public"
 }
