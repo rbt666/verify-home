@@ -38,6 +38,15 @@ function push(content: unknown): void {
 }
 
 async function github(url: string, init?: RequestInit): Promise<Response> {
+  if (url === "https://api.github.com/graphql") {
+    const { input } = JSON.parse(String(init?.body)).variables;
+    if (!input) return Response.json({ data: { repository: { defaultBranchRef: { name: "main", target: { oid: String(commits) } } } } });
+    const filesToCommit = input.fileChanges.additions as { path: string; contents: string }[];
+    for (const file of filesToCommit) beforeWrite?.(file.path);
+    if (input.expectedHeadOid !== String(commits)) return Response.json({ errors: [{ type: "STALE_DATA", message: "changed" }] });
+    for (const file of filesToCommit) put(file.path, Buffer.from(file.contents, "base64").toString());
+    return Response.json({ data: { createCommitOnBranch: { commit: { oid: String(commits) } } } });
+  }
   const path = decodeURIComponent(new URL(url).pathname.split("/contents/")[1]!);
   const method = init?.method ?? "GET";
   if (method !== "GET") beforeWrite?.(path);
@@ -201,4 +210,20 @@ it("shows a checklist with harmless mistakes and explains the others", async () 
   expect(await open().loadError()).toMatch(/groups\.0\.title: Required/u);
   push({ ...checklist(), groups: [...checklist().groups, ...checklist().groups] });
   expect(await open().loadError()).toMatch(/item key "login" is used twice/u);
+});
+
+it("never publishes half a handoff, preserves the draft and allows retry", async () => {
+  const page = open();
+  await page.load();
+  await page.review("login", { version: 0, status: "failed", note: "按钮" });
+  beforeWrite = (path) => { if (path.endsWith("feedback.json")) throw new Error("offline"); };
+  expect((await page.handBack()).status).toBe(500);
+  expect(files.has(`${FOLDER}/results.json`)).toBe(false);
+  expect(feedback().submittedAt).toBeNull();
+  expect((await open(new Map()).load()).submittedAt).toBeUndefined();
+  beforeWrite = undefined;
+  const retry = open();
+  expect(item(await retry.load(), 0).result.note).toBe("按钮");
+  expect((await retry.handBack()).status).toBe(200);
+  expect(feedback().items[0].note).toBe("按钮");
 });

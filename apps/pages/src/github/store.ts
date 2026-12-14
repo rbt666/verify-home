@@ -54,6 +54,7 @@ export class GitHubChecklistStore {
   private readonly images = new Map<string, Promise<string | undefined>>();
   private loaded: Loaded | undefined;
   private submitted: ResultsFile | undefined;
+  private delivered = false;
 
   constructor(
     private readonly repository: GitHubRepository,
@@ -85,9 +86,11 @@ export class GitHubChecklistStore {
   };
 
   private async load(): Promise<ChecklistDetail> {
-    const [checklist, results] = await Promise.all([
-      this.repository.read(`${this.folder}/checklist.json`),
-      this.repository.read(`${this.folder}/results.json`)
+    const head = await this.repository.head();
+    const [checklist, results, feedback] = await Promise.all([
+      this.repository.read(`${this.folder}/checklist.json`, head.oid),
+      this.repository.read(`${this.folder}/results.json`, head.oid),
+      this.repository.read(`${this.folder}/feedback.json`, head.oid)
     ]);
     if (checklist === undefined) {
       throw new GitHubError(404, translate(`仓库里没有验收单“${this.slug}”，或者令牌看不到这个仓库。`, `There is no checklist "${this.slug}" in this repository, or the token cannot see the repository.`));
@@ -100,9 +103,11 @@ export class GitHubChecklistStore {
     this.loaded = { source: checklist.text, file, checklist: await fingerprint(checklist.text), items };
     this.submitted = results === undefined ? undefined : (JSON.parse(results.text) as ResultsFile);
 
+    this.delivered = !!this.submitted && !!feedback &&
+      feedbackTime(feedback.text) === this.submitted.submittedAt;
     const draft = this.draft();
     // Handed back from another device after this browser saved its draft.
-    if (draft !== undefined && this.submitted !== undefined && this.submitted.submittedAt > draft.savedAt) {
+    if (this.delivered && draft !== undefined && this.submitted !== undefined && this.submitted.submittedAt > draft.savedAt) {
       this.storage.removeItem(this.draftKey);
     }
     return this.detail();
@@ -112,7 +117,7 @@ export class GitHubChecklistStore {
     const { file, checklist } = this.current();
     const results = this.results();
     const submittedAt =
-      this.draft() === undefined && this.submitted?.checklist === checklist ? this.submitted.submittedAt : undefined;
+      this.delivered && this.draft() === undefined && this.submitted?.checklist === checklist ? this.submitted.submittedAt : undefined;
     return {
       id: this.slug,
       slug: this.slug,
@@ -185,21 +190,18 @@ export class GitHubChecklistStore {
 
   private async handBack(): Promise<string> {
     const { source, checklist } = this.current();
-    // The feedback file comes first: the agent replaces it with every push, so a push that
-    // happens from here on makes the final write fail instead of being overwritten.
-    const feedback = await this.repository.read(`${this.folder}/feedback.json`);
-    const [latest, previous] = await Promise.all([
-      this.repository.read(`${this.folder}/checklist.json`),
-      this.repository.read(`${this.folder}/results.json`)
-    ]);
+    const head = await this.repository.head();
+    const latest = await this.repository.read(`${this.folder}/checklist.json`, head.oid);
     if (latest?.text !== source) throw changed();
 
     const draft = this.storage.getItem(this.draftKey);
     const submittedAt = new Date().toISOString();
     const results: ResultsFile = { checklist, submittedAt, results: this.results() };
-    const message = `Hand back ${this.slug}`;
-    await this.repository.write(`${this.folder}/results.json`, json(results), message, previous?.sha);
-    await this.repository.write(`${this.folder}/feedback.json`, json(this.feedback(submittedAt)), message, feedback?.sha);
+    await this.repository.commit(head, `Hand back ${this.slug}`, {
+      [`${this.folder}/results.json`]: json(results),
+      [`${this.folder}/feedback.json`]: json(this.feedback(submittedAt, results.results))
+    });
+    this.delivered = true;
     this.submitted = results;
     // Something was changed while handing back: keep it and show that it is not handed back yet.
     if (this.storage.getItem(this.draftKey) !== draft) throw changed();
@@ -208,9 +210,8 @@ export class GitHubChecklistStore {
   }
 
   /** Same shape as the server's feedback, with screenshot paths instead of links. */
-  private feedback(submittedAt: string) {
+  private feedback(submittedAt: string, results: Results) {
     const { file } = this.current();
-    const results = this.results();
     const counts = { pending: 0, passed: 0, failed: 0, skipped: 0 };
     const items = [];
     for (const group of file.groups) {
@@ -294,6 +295,14 @@ function toResult({ item: _item, screenshots: _screenshots, ...result }: SavedRe
 
 function changed(): GitHubError {
   return new GitHubError(409, translate("验收单已更新。", "The checklist was updated."));
+}
+
+function feedbackTime(text: string): unknown {
+  try {
+    return JSON.parse(text)?.submittedAt;
+  } catch {
+    return undefined;
+  }
 }
 
 function json(value: unknown): string {

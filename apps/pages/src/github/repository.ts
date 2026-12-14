@@ -33,8 +33,45 @@ export class GitHubRepository {
     await this.request("/git/blobs", { method: "POST", body: JSON.stringify({ content: "verify-home", encoding: "utf-8" }) });
   }
 
-  async read(path: string): Promise<RepositoryFile | undefined> {
-    const response = await this.find(path);
+  async head(): Promise<{ name: string; oid: string }> {
+    const [owner, name] = this.name.split("/");
+    const data = await this.graphql<{
+      repository: { defaultBranchRef: { name: string; target: { oid: string } } | null } | null;
+    }>("query($owner:String!,$name:String!){repository(owner:$owner,name:$name){defaultBranchRef{name target{oid}}}}", { owner, name });
+    const branch = data.repository?.defaultBranchRef;
+    if (!branch) throw new GitHubError(404, "No default branch");
+    return { name: branch.name, oid: branch.target.oid };
+  }
+
+  /** Publish both files or neither. A concurrent push invalidates expectedHeadOid. */
+  async commit(head: { name: string; oid: string }, message: string, files: Record<string, string>): Promise<void> {
+    const additions = await Promise.all(Object.entries(files).map(async ([path, text]) => ({ path, contents: await toBase64(text) })));
+    const data = await this.graphql<{ createCommitOnBranch: { commit: { oid: string } } | null }>(
+      "mutation($input:CreateCommitOnBranchInput!){createCommitOnBranch(input:$input){commit{oid}}}",
+      { input: {
+        branch: { repositoryNameWithOwner: this.name, branchName: head.name },
+        expectedHeadOid: head.oid, message: { headline: message }, fileChanges: { additions }
+      } }
+    );
+    if (!data.createCommitOnBranch?.commit?.oid) throw new GitHubError(502, "Missing commit");
+  }
+
+  private async graphql<T>(query: string, variables: object): Promise<T> {
+    const response = await this.fetchImpl(`${API}/graphql`, {
+      method: "POST", headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ query, variables })
+    });
+    const body = await response.json() as { data?: T; errors?: { type?: string; message: string }[]; message?: string };
+    const error = body.errors?.[0];
+    if (!response.ok || error || !body.data) {
+      const status = error?.type === "STALE_DATA" ? 409 : response.ok ? 502 : response.status;
+      throw new GitHubError(status, error?.message ?? body.message ?? "GitHub request failed");
+    }
+    return body.data;
+  }
+
+  async read(path: string, ref?: string): Promise<RepositoryFile | undefined> {
+    const response = await this.find(path, undefined, ref);
     if (response === undefined) return undefined;
     const { content, sha } = (await response.json()) as { content: string; sha: string };
     const bytes = Uint8Array.from(atob(content.replace(/\s/gu, "")), (char) => char.charCodeAt(0));
@@ -84,9 +121,9 @@ export class GitHubRepository {
     return result;
   }
 
-  private async find(path: string, accept?: string): Promise<Response | undefined> {
+  private async find(path: string, accept?: string, ref?: string): Promise<Response | undefined> {
     try {
-      return await this.request(contents(path), {}, accept);
+      return await this.request(contents(path) + (ref ? `?ref=${encodeURIComponent(ref)}` : ""), {}, accept);
     } catch (error) {
       if (error instanceof GitHubError && error.status === 404) return undefined;
       throw error;
